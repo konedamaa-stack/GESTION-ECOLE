@@ -4,6 +4,7 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { useTranslation } from 'react-i18next';
 import { sortStudentsList } from '../utils/studentSort';
+import { schoolUsesAffectation, KADY_SCHOOL_ID } from '../utils/schoolConfig';
 import { applyThemeSettings } from '../lib/theme';
 import { BulletinPreview } from './BulletinPreview';
 import { ReceiptPreview } from './ReceiptPreview';
@@ -64,9 +65,9 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
           school_id: schoolId,
           school_name: sch?.name || set?.school_name || "COLLEGE CONFESSIONNELLE CHERIFLA DIVO",
           logo_url: sch?.logo_url || null,
-          show_affecte_receipt: (set?.show_affecte_receipt !== undefined && set?.show_affecte_receipt !== null)
-            ? set.show_affecte_receipt
-            : (schoolId !== 'a340e59e-7465-4a76-b8f3-43b204e3411d')
+          show_affecte_receipt: !schoolUsesAffectation({ ...sch, ...set, school_id: schoolId }) || schoolId === KADY_SCHOOL_ID
+            ? false
+            : ((set?.show_affecte_receipt !== undefined && set?.show_affecte_receipt !== null) ? set.show_affecte_receipt : true)
         });
       }
     };
@@ -150,9 +151,9 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
           school_id: targetStudent.school_id,
           school_name: sch?.name || set?.school_name || "COLLEGE CONFESSIONNELLE CHERIFLA DIVO",
           logo_url: sch?.logo_url || null,
-          show_affecte_receipt: (set?.show_affecte_receipt !== undefined && set?.show_affecte_receipt !== null)
-            ? set.show_affecte_receipt
-            : (targetStudent.school_id !== 'a340e59e-7465-4a76-b8f3-43b204e3411d')
+          show_affecte_receipt: !schoolUsesAffectation({ ...sch, ...set, school_id: targetStudent.school_id }) || targetStudent.school_id === KADY_SCHOOL_ID
+            ? false
+            : ((set?.show_affecte_receipt !== undefined && set?.show_affecte_receipt !== null) ? set.show_affecte_receipt : true)
         });
       }
 
@@ -611,7 +612,9 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
                           {formatNum(studentTuition)} <span style={{ fontSize: '1rem', fontWeight: 600, color: '#64748b' }}>F CFA</span>
                         </div>
                         <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '4px' }}>
-                          {activeStudent?.affecte === 'Affecté' ? 'Tarif Élève Affecté' : 'Tarif Standard'} ({activeStudent?.classes?.name || 'Classe'})
+                          {activeStudent?.affecte === 'Exonéré'
+                            ? 'Enfant de prof / Exonéré (0 F)'
+                            : (schoolUsesAffectation(settings) && activeStudent?.affecte === 'Affecté' ? 'Tarif Élève Affecté' : 'Tarif Standard')} ({activeStudent?.classes?.name || 'Classe'})
                         </div>
                       </div>
 

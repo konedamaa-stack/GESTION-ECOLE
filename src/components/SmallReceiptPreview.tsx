@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatPhoneNumber } from '../utils/formatPhone';
+import { schoolUsesAffectation } from '../utils/schoolConfig';
 
 interface SmallReceiptPreviewProps {
   invoice?: any;
@@ -122,7 +123,8 @@ export const SmallReceiptPreview: React.FC<SmallReceiptPreviewProps> = ({
     ? (isExonere ? 'معفى (تكفّل)' : isAffecte ? 'موجّه (AFFECTÉ)' : 'غير موجّه (NON AFFECTÉ)') 
     : (isExonere ? 'EXONÉRÉ (PRISE EN CHARGE)' : isAffecte ? 'AFFECTÉ' : 'NON AFFECTÉ');
 
-  // Suppression de la mention "AFFECTÉ / NON AFFECTÉ" UNIQUEMENT pour KADY COLLABORATEUR
+  // Suppression de la mention "AFFECTÉ / NON AFFECTÉ" pour KADY COLLABORATEUR et les établissements sans affectation
+  const usesAffectation = schoolUsesAffectation(schoolInfo);
   const isKadySchool = 
     schoolInfo?.school_id === 'a340e59e-7465-4a76-b8f3-43b204e3411d' || 
     student?.school_id === 'a340e59e-7465-4a76-b8f3-43b204e3411d' ||
@@ -130,7 +132,7 @@ export const SmallReceiptPreview: React.FC<SmallReceiptPreviewProps> = ({
     String(schoolInfo?.director_name || '').toUpperCase().includes('KADY') ||
     String(schoolInfo?.cashier_name || '').toUpperCase().includes('KADY') ||
     String(schoolInfo?.school_name || schoolInfo?.name || '').toUpperCase().includes('ECOLE CONFESSIONNELLE CHERIFLA');
-  const showAffecteBadge = isExonere || (!isKadySchool && schoolInfo?.show_affecte_receipt !== false);
+  const showAffecteBadge = isExonere || (usesAffectation && !isKadySchool && schoolInfo?.show_affecte_receipt !== false);
   
   // Calculs financiers
   const scolarite = isExonere 

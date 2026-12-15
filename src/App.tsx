@@ -27,6 +27,7 @@ import { QuickStartGuideModal } from './components/QuickStartGuideModal';
 import { IdleTimeoutManager } from './components/IdleTimeoutManager';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { getSubdomain, slugifySubdomain, getSchoolUrl } from './utils/subdomain';
+import { schoolUsesAffectation, KADY_SCHOOL_ID } from './utils/schoolConfig';
 import { sortClassesList } from './utils/classSort';
 import { sortStudentsList } from './utils/studentSort';
 import { formatPhoneNumber } from './utils/formatPhone';
@@ -902,7 +903,7 @@ function App() {
   const isStudentExempt = (s: any): boolean => {
     if (!s) return false;
     const aff = String(s.affecte || '').toLowerCase().trim();
-    return aff.includes('exonér') || aff.includes('exoner') || aff.includes('favori') || aff.includes('prise en charge');
+    return aff.includes('exonér') || aff.includes('exoner') || aff.includes('favori') || aff.includes('prise en charge') || aff.includes('prof');
   };
 
   const getStudentTuitionTotal = (s: any, cls?: any): number => {
@@ -2521,15 +2522,19 @@ function App() {
         }
 
         if (editEntity) {
+          const isTeacherChild = formData.get('is_teacher_child') === 'on';
+          const rawAffecteInput = (formData.get('affecte') as string) || editEntity.affecte || 'Non affecté';
+          const affecteVal = isTeacherChild ? 'Exonéré' : rawAffecteInput;
+          const isExemptEdit = isTeacherChild || affecteVal === 'Exonéré' || affecteVal.toLowerCase().includes('exonér') || affecteVal.toLowerCase().includes('favori') || affecteVal.toLowerCase().includes('prof');
           const studentUpdate: any = {
             first_name: (formData.get('first_name') as string || '').trim().toUpperCase(),
             last_name: (formData.get('last_name') as string || '').trim().toUpperCase(),
             class_id: formData.get('class_id'),
             birth_date: formData.get('birth_date'),
             status: formData.get('status') || 'Inscrit',
-            tuition_fee: formData.get('affecte') === 'Exonéré' ? 0 : (formData.get('tuition_fee') ? parseInt(formData.get('tuition_fee') as string) : null),
+            tuition_fee: isExemptEdit ? 0 : (formData.get('tuition_fee') ? parseInt(formData.get('tuition_fee') as string) : null),
             photo_url: photoUrl,
-            affecte: formData.get('affecte') || 'Non affecté',
+            affecte: affecteVal,
             gender: formData.get('gender') || 'Masculin',
             location: formData.get('location')
           };
@@ -2593,8 +2598,9 @@ function App() {
         }
 
         const targetClassId = (formData.get('class_id') as string) || '';
-        const affecteVal = (formData.get('affecte') as string) || 'Non affecté';
-        const isExempt = affecteVal === 'Exonéré' || affecteVal.toLowerCase().includes('exonér') || affecteVal.toLowerCase().includes('favori');
+        const isTeacherChild = formData.get('is_teacher_child') === 'on';
+        const affecteVal = isTeacherChild ? 'Exonéré' : ((formData.get('affecte') as string) || 'Non affecté');
+        const isExempt = isTeacherChild || affecteVal === 'Exonéré' || affecteVal.toLowerCase().includes('exonér') || affecteVal.toLowerCase().includes('favori') || affecteVal.toLowerCase().includes('prof');
         const regAmount = isExempt ? 0 : (Number(formData.get('reg_fee_amount')) || 0);
         const classFeesBreakdown = getClassFraisAnnexesBreakdown(targetClassId);
         const totalAnnexes = isExempt ? 0 : classFeesBreakdown.reduce((sum, item) => sum + item.amount, 0);
@@ -3868,10 +3874,13 @@ function App() {
         ? "Le Caissier"
         : "La Caissière"
     ),
-    show_affecte_receipt: (activeSettings?.show_affecte_receipt !== undefined && activeSettings?.show_affecte_receipt !== null)
-      ? activeSettings.show_affecte_receipt
-      : (currentSchoolId === 'a340e59e-7465-4a76-b8f3-43b204e3411d' ? false : true)
+    show_affecte_receipt: !schoolUsesAffectation(currentSchoolObj) || currentSchoolId === KADY_SCHOOL_ID
+      ? false
+      : ((activeSettings?.show_affecte_receipt !== undefined && activeSettings?.show_affecte_receipt !== null)
+          ? activeSettings.show_affecte_receipt
+          : true)
   };
+  const usesAffectation = schoolUsesAffectation(effectiveSchoolInfo);
 
   const handleExportStudents = (format: 'xlsx' | 'csv' = 'xlsx', overrideClassFilter?: string) => {
     const targetClassFilter = overrideClassFilter !== undefined ? overrideClassFilter : selectedClassFilter;
@@ -3917,7 +3926,9 @@ function App() {
         'Date de Naissance': s.birth_date || '',
         'Classe': s.classes?.name || 'Non assigné',
         'Statut': s.status || 'Inscrit',
-        'Affecté': isStudentExempt(s) ? 'Exonéré' : (s.affecte || 'Non affecté'),
+        ...(usesAffectation
+          ? { 'Affecté': isStudentExempt(s) ? 'Exonéré' : (s.affecte || 'Non affecté') }
+          : { 'Prise en charge': isStudentExempt(s) ? 'Enfant de prof / Exonéré' : 'Standard' }),
         'Lieu': s.location || '',
         'Scolarité Totale (FCFA)': studentTotal,
         'Montant Payé (FCFA)': studentPaye,
@@ -4088,9 +4099,13 @@ function App() {
                 selectedPaymentFilter === 'all' ? 'Tous les paiements' :
                   selectedPaymentFilter === 'soldes' ? 'Soldés (Payé)' : 'Non Soldés'
               }
-              {' • '}{
-                selectedAffecteFilter === 'all' ? 'Tous (Affecté & Non affecté)' : selectedAffecteFilter
-              }
+              {usesAffectation && (
+                <>
+                  {' • '}{
+                    selectedAffecteFilter === 'all' ? 'Tous (Affecté & Non affecté)' : selectedAffecteFilter
+                  }
+                </>
+              )}
               {' • '}Ordre alphabétique ({studentSortDirection === 'asc' ? 'A → Z' : 'Z → A'})
             </div>
             <div className="student-filters" style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -4152,10 +4167,10 @@ function App() {
                 onChange={(e) => setSelectedAffecteFilter(e.target.value)}
                 style={{ width: '180px', padding: '8px 12px', border: '1px solid var(--border-color)', borderRadius: '6px' }}
               >
-                <option value="all">Tous (Affectation)</option>
-                <option value="Affecté">Affectés (État)</option>
-                <option value="Non affecté">Non affectés (Privé)</option>
-                <option value="Exonéré">⭐ Exonérés (Personnel / Boursier)</option>
+                <option value="all">{usesAffectation ? 'Tous (Affectation)' : 'Tous les élèves'}</option>
+                {usesAffectation && <option value="Affecté">Affectés (État)</option>}
+                {usesAffectation && <option value="Non affecté">Non affectés (Privé)</option>}
+                <option value="Exonéré">⭐ Enfants de profs / Exonérés</option>
               </select>
               <select
                 className="form-select"
@@ -4261,34 +4276,36 @@ function App() {
                         >
                           {row.status}
                         </span>
-                        <span
-                          style={{
-                            padding: '4px 10px',
-                            borderRadius: '20px',
-                            fontSize: '0.78rem',
-                            fontWeight: 700,
-                            whiteSpace: 'nowrap',
-                            letterSpacing: '0.02em',
-                            textTransform: 'uppercase',
-                            background: isStudentExempt(row)
-                              ? 'rgba(16, 185, 129, 0.18)'
-                              : row.affecte === 'Affecté'
-                                ? 'rgba(59, 130, 246, 0.15)'
-                                : 'rgba(107, 114, 128, 0.15)',
-                            color: isStudentExempt(row)
-                              ? '#047857'
-                              : row.affecte === 'Affecté'
-                                ? '#2563eb'
-                                : '#4b5563',
-                            border: isStudentExempt(row)
-                              ? '1px solid #10b981'
-                              : row.affecte === 'Affecté'
-                                ? '1px solid rgba(59, 130, 246, 0.3)'
-                                : '1px solid rgba(107, 114, 128, 0.3)'
-                          }}
-                        >
-                          {isStudentExempt(row) ? '⭐ Exonéré' : (row.affecte || 'Non affecté')}
-                        </span>
+                        {(usesAffectation || isStudentExempt(row)) && (
+                          <span
+                            style={{
+                              padding: '4px 10px',
+                              borderRadius: '20px',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              whiteSpace: 'nowrap',
+                              letterSpacing: '0.02em',
+                              textTransform: 'uppercase',
+                              background: isStudentExempt(row)
+                                ? 'rgba(16, 185, 129, 0.18)'
+                                : row.affecte === 'Affecté'
+                                  ? 'rgba(59, 130, 246, 0.15)'
+                                  : 'rgba(107, 114, 128, 0.15)',
+                              color: isStudentExempt(row)
+                                ? '#047857'
+                                : row.affecte === 'Affecté'
+                                  ? '#2563eb'
+                                  : '#4b5563',
+                              border: isStudentExempt(row)
+                                ? '1px solid #10b981'
+                                : row.affecte === 'Affecté'
+                                  ? '1px solid rgba(59, 130, 246, 0.3)'
+                                  : '1px solid rgba(107, 114, 128, 0.3)'
+                            }}
+                          >
+                            {isStudentExempt(row) ? '⭐ Enfant de prof / Exonéré' : (row.affecte || 'Non affecté')}
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td style={{ padding: '12px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}>
@@ -4502,10 +4519,14 @@ function App() {
                     </td>
                     <td style={{ padding: '16px 0' }}>
                       {formatNum(cls.tuition_fee || 0)} F
-                      <br />
-                      <small style={{ color: 'var(--text-secondary)' }}>
-                        Affecté: {formatNum(cls.tuition_fee_affecte || 0)} F
-                      </small>
+                      {usesAffectation && (
+                        <>
+                          <br />
+                          <small style={{ color: 'var(--text-secondary)' }}>
+                            Affecté: {formatNum(cls.tuition_fee_affecte || 0)} F
+                          </small>
+                        </>
+                      )}
                     </td>
                     <td style={{ padding: '16px 0', textAlign: 'right' }}>
                       <button className="btn btn-outline" style={{ padding: '6px 12px', marginRight: '8px' }} onClick={() => { setEditEntity(cls); setActiveModal('class'); }}>
@@ -7710,18 +7731,20 @@ function App() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 16px', background: 'var(--surface-color)', borderRadius: '8px', border: '1px solid var(--border-color)', marginTop: '4px' }}>
-                  <input
-                    type="checkbox"
-                    id="show_affecte_receipt"
-                    name="show_affecte_receipt"
-                    defaultChecked={(settingsData?.show_affecte_receipt !== undefined && settingsData?.show_affecte_receipt !== null) ? Boolean(settingsData.show_affecte_receipt) : (currentSchoolId !== 'a340e59e-7465-4a76-b8f3-43b204e3411d')}
-                    style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                  />
-                  <label htmlFor="show_affecte_receipt" style={{ fontSize: '0.9rem', cursor: 'pointer', fontWeight: 500 }}>
-                    Afficher la mention "AFFECTÉ / NON AFFECTÉ" sur les reçus de paiement
-                  </label>
-                </div>
+                {usesAffectation && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 16px', background: 'var(--surface-color)', borderRadius: '8px', border: '1px solid var(--border-color)', marginTop: '4px' }}>
+                    <input
+                      type="checkbox"
+                      id="show_affecte_receipt"
+                      name="show_affecte_receipt"
+                      defaultChecked={(settingsData?.show_affecte_receipt !== undefined && settingsData?.show_affecte_receipt !== null) ? Boolean(settingsData.show_affecte_receipt) : (currentSchoolId !== KADY_SCHOOL_ID)}
+                      style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                    />
+                    <label htmlFor="show_affecte_receipt" style={{ fontSize: '0.9rem', cursor: 'pointer', fontWeight: 500 }}>
+                      Afficher la mention "AFFECTÉ / NON AFFECTÉ" sur les reçus de paiement
+                    </label>
+                  </div>
+                )}
 
                 <div style={{ marginTop: '24px', borderTop: '1px solid var(--border-color)', paddingTop: '24px' }}>
                   <h4 style={{ marginBottom: '16px' }}>Personnalisation du Design</h4>
@@ -9018,8 +9041,19 @@ function App() {
                       <h3 style={{ marginTop: '24px', marginBottom: '16px', color: 'var(--primary-color)', fontSize: '1.1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '8px' }}>2. Frais de Réinscription</h3>
                       <div className="form-group">
                         <label>Montant des frais de réinscription (CFA)</label>
-                        <input type="number" name="reg_fee_amount" className="form-input" required placeholder="Ex: 25000" />
-                        <small style={{ color: 'var(--text-secondary)' }}>Mettez 0 si l'élève n'a exceptionnellement pas de frais à payer.</small>
+                        <input
+                          type="number"
+                          name="reg_fee_amount"
+                          className="form-input"
+                          required
+                          defaultValue={isStudentExempt(editEntity) ? 0 : ''}
+                          placeholder="Ex: 25000"
+                        />
+                        <small style={{ color: 'var(--text-secondary)' }}>
+                          {isStudentExempt(editEntity)
+                            ? '⭐ Enfant de professeur / Exonéré : 0 F CFA autorisé (même pour les annexes).'
+                            : "Mettez 0 si l'élève n'a exceptionnellement pas de frais à payer."}
+                        </small>
                       </div>
                       <div className="form-grid">
                         <div className="form-group">
@@ -9136,13 +9170,15 @@ function App() {
                       </select>
                     </div>
                     <div className="form-group">
-                      <label>Scolarité annuelle (Non affecté) (F)</label>
+                      <label>{usesAffectation ? 'Scolarité annuelle (Non affecté) (F)' : 'Scolarité annuelle (F)'}</label>
                       <input type="number" name="tuition_fee" className="form-input" placeholder="Ex: 500000" defaultValue={editEntity?.tuition_fee || ''} />
                     </div>
-                    <div className="form-group">
-                      <label>Scolarité annuelle (Affecté) (F)</label>
-                      <input type="number" name="tuition_fee_affecte" className="form-input" placeholder="Ex: 12000" defaultValue={editEntity?.tuition_fee_affecte || ''} />
-                    </div>
+                    {usesAffectation && (
+                      <div className="form-group">
+                        <label>Scolarité annuelle (Affecté) (F)</label>
+                        <input type="number" name="tuition_fee_affecte" className="form-input" placeholder="Ex: 12000" defaultValue={editEntity?.tuition_fee_affecte || ''} />
+                      </div>
+                    )}
                     <div className="form-group">
                       <label>Classe Supérieure (Progression automatique)</label>
                       <select name="next_class_id" className="form-select" defaultValue={editEntity?.next_class_id || ''}>
@@ -9298,9 +9334,11 @@ function App() {
                       })()}
 
                       {/* Default Tuition Fees */}
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginTop: '16px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: usesAffectation ? '1fr 1fr' : '1fr', gap: '16px', marginTop: '16px' }}>
                         <div className="form-group">
-                          <label style={{ fontSize: '0.88rem', fontWeight: 600 }}>Scolarité annuelle par défaut (Non affecté) (F)</label>
+                          <label style={{ fontSize: '0.88rem', fontWeight: 600 }}>
+                            {usesAffectation ? 'Scolarité annuelle par défaut (Non affecté) (F)' : 'Scolarité annuelle par défaut (F)'}
+                          </label>
                           <input
                             type="number"
                             className="form-input"
@@ -9309,16 +9347,18 @@ function App() {
                             onChange={(e) => setPrelistDefaultFee(parseInt(e.target.value) || 0)}
                           />
                         </div>
-                        <div className="form-group">
-                          <label style={{ fontSize: '0.88rem', fontWeight: 600 }}>Scolarité annuelle par défaut (Affecté) (F)</label>
-                          <input
-                            type="number"
-                            className="form-input"
-                            placeholder="Ex: 12000"
-                            value={prelistDefaultFeeAffecte || ''}
-                            onChange={(e) => setPrelistDefaultFeeAffecte(parseInt(e.target.value) || 0)}
-                          />
-                        </div>
+                        {usesAffectation && (
+                          <div className="form-group">
+                            <label style={{ fontSize: '0.88rem', fontWeight: 600 }}>Scolarité annuelle par défaut (Affecté) (F)</label>
+                            <input
+                              type="number"
+                              className="form-input"
+                              placeholder="Ex: 12000"
+                              value={prelistDefaultFeeAffecte || ''}
+                              onChange={(e) => setPrelistDefaultFeeAffecte(parseInt(e.target.value) || 0)}
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -9691,20 +9731,28 @@ function App() {
                       </div>
                     </div>
                     <div className="form-grid" style={{ marginTop: '16px' }}>
-                      <div className="form-group">
-                        <label>Type d'élève (Affectation)</label>
-                        <select
+                      {usesAffectation ? (
+                        <div className="form-group">
+                          <label>Type d'élève (Affectation)</label>
+                          <select
+                            name="affecte"
+                            className="form-select"
+                            required
+                            value={registrationAffecte}
+                            onChange={(e) => setRegistrationAffecte(e.target.value)}
+                          >
+                            <option value="Non affecté">Non affecté (Privé)</option>
+                            <option value="Affecté">Affecté (Par l'État)</option>
+                            <option value="Exonéré">⭐ Exonéré (Enfant de professeur / Personnel / Boursier)</option>
+                          </select>
+                        </div>
+                      ) : (
+                        <input
+                          type="hidden"
                           name="affecte"
-                          className="form-select"
-                          required
-                          value={registrationAffecte}
-                          onChange={(e) => setRegistrationAffecte(e.target.value)}
-                        >
-                          <option value="Non affecté">Non affecté (Privé)</option>
-                          <option value="Affecté">Affecté (Par l'État)</option>
-                          <option value="Exonéré">⭐ Exonéré (Enfant du personnel / Boursier)</option>
-                        </select>
-                      </div>
+                          value={registrationAffecte === 'Exonéré' ? 'Exonéré' : 'Non affecté'}
+                        />
+                      )}
                       <div className="form-group">
                         <label>Scolarité personnalisée (Optionnel, F)</label>
                         {registrationAffecte === 'Exonéré' ? (
@@ -9718,6 +9766,39 @@ function App() {
                       <div className="form-group">
                         <label>{t('admin.modals.password_default', 'Mot de passe (par défaut: passer123)')}</label>
                         <input type="text" name="password" className="form-input" placeholder={editEntity ? "Laisser vide pour ne pas changer" : "passer123"} />
+                      </div>
+                    </div>
+
+                    <div
+                      onClick={() => setRegistrationAffecte(prev => prev === 'Exonéré' ? 'Non affecté' : 'Exonéré')}
+                      style={{
+                        marginTop: '14px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        padding: '12px 16px',
+                        borderRadius: '10px',
+                        cursor: 'pointer',
+                        border: registrationAffecte === 'Exonéré' ? '2px solid #10b981' : '1.5px solid var(--border-color, #cbd5e1)',
+                        background: registrationAffecte === 'Exonéré' ? 'rgba(16, 185, 129, 0.12)' : 'var(--surface-color)',
+                        transition: 'all 0.2s ease'
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        name="is_teacher_child"
+                        checked={registrationAffecte === 'Exonéré'}
+                        onChange={(e) => setRegistrationAffecte(e.target.checked ? 'Exonéré' : 'Non affecté')}
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#10b981', flexShrink: 0 }}
+                      />
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: '0.94rem', color: registrationAffecte === 'Exonéré' ? '#047857' : 'var(--text-primary)' }}>
+                          👨‍🏫 Enfant de professeur / personnel (Exonéré — 0 F)
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                          Autorisé à ne rien payer à l&apos;inscription (ni scolarité, ni frais annexes).
+                        </div>
                       </div>
                     </div>
 
@@ -9781,7 +9862,7 @@ function App() {
                       <div style={{ marginTop: '24px', padding: '18px 20px', borderRadius: '12px', background: 'linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)', border: '2px solid #10b981', color: '#065f46' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '1.1rem', fontWeight: 800 }}>
                           <span style={{ fontSize: '1.5rem' }}>⭐</span>
-                          <span>Élève Exonéré / Privilégié (Enfant du personnel / Directeur / Boursier)</span>
+                          <span>Enfant de Professeur / Personnel / Élève Exonéré (0 F total)</span>
                         </div>
                         <div style={{ marginTop: '10px', fontSize: '0.92rem', lineHeight: 1.6, color: '#047857' }}>
                           Cet élève bénéficie d'une <strong>prise en charge intégrale (0 F CFA)</strong> :
@@ -11314,9 +11395,11 @@ function App() {
                           <span className={`badge ${selectedStudent.status === 'Inscrit' ? 'badge-success' : 'badge-warning'}`} style={{ whiteSpace: 'nowrap' }}>
                             {selectedStudent.status}
                           </span>
-                          <span className="badge badge-info" style={{ background: selectedStudent.affecte === 'Affecté' ? '#3B82F6' : '#6B7280', color: 'white', whiteSpace: 'nowrap' }}>
-                            {selectedStudent.affecte || 'Non affecté'}
-                          </span>
+                          {(usesAffectation || isStudentExempt(selectedStudent)) && (
+                            <span className="badge badge-info" style={{ background: isStudentExempt(selectedStudent) ? '#059669' : selectedStudent.affecte === 'Affecté' ? '#3B82F6' : '#6B7280', color: 'white', whiteSpace: 'nowrap' }}>
+                              {isStudentExempt(selectedStudent) ? '⭐ Enfant de prof / Exonéré' : (selectedStudent.affecte || 'Non affecté')}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -12649,9 +12732,13 @@ function App() {
             selectedPaymentFilter === 'all' ? 'Tous' :
               selectedPaymentFilter === 'soldes' ? 'Soldés (Payé)' : 'Non Soldés'
           }
-          {' • '}<strong>Affectation :</strong> {
-            selectedAffecteFilter === 'all' ? 'Tous' : selectedAffecteFilter
-          }
+          {usesAffectation && (
+            <>
+              {' • '}<strong>Affectation :</strong> {
+                selectedAffecteFilter === 'all' ? 'Tous' : selectedAffecteFilter
+              }
+            </>
+          )}
           {' • '}<strong>Effectif :</strong> {filteredStudents.length} élèves
         </div>
         <table>
@@ -12661,7 +12748,7 @@ function App() {
               <th>Nom & Prénom</th>
               <th style={{ width: '60px', textAlign: 'center', whiteSpace: 'nowrap' }}>Sexe</th>
               <th style={{ width: '100px', textAlign: 'center', whiteSpace: 'nowrap' }}>Classe</th>
-              <th style={{ width: '95px', textAlign: 'center', whiteSpace: 'nowrap' }}>Affectation</th>
+              {usesAffectation && <th style={{ width: '95px', textAlign: 'center', whiteSpace: 'nowrap' }}>Affectation</th>}
               <th>Nom du Parent</th>
               <th style={{ width: '130px', textAlign: 'center', whiteSpace: 'nowrap' }}>Contact Parent</th>
             </tr>
@@ -12684,7 +12771,7 @@ function App() {
                   <td style={{ fontWeight: 600 }}>{row.first_name ? `${String(row.first_name).toUpperCase()} ${row.last_name ? String(row.last_name).toUpperCase() : ''}` : (row.last_name ? String(row.last_name).toUpperCase() : '-')}</td>
                   <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{row.gender || 'Masculin'}</td>
                   <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{row.classes?.name || 'Non assigné'}</td>
-                  <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{isStudentExempt(row) ? '⭐ Exonéré' : (row.affecte || 'Non affecté')}</td>
+                  {usesAffectation && <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{isStudentExempt(row) ? '⭐ Exonéré' : (row.affecte || 'Non affecté')}</td>}
                   <td>{parentName}</td>
                   <td style={{ fontFamily: 'monospace', whiteSpace: 'nowrap', textAlign: 'center', letterSpacing: '0.5px' }}>{parentContact}</td>
                 </tr>

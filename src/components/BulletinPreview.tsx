@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { schoolUsesAffectation } from '../utils/schoolConfig';
 
 interface BulletinPreviewProps {
   classData: any;
@@ -41,6 +42,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
   const drenText = schoolInfo?.dren_name || schoolInfo?.address || 'DIVO';
   const schoolStatut = schoolInfo?.school_statut || 'Privé';
   const stampUrl = schoolInfo?.stamp_url || null;
+  const usesAffectation = schoolUsesAffectation(schoolInfo);
 
   const getStudentAffecteStatus = (st: any, isArabic: boolean) => {
     const raw = String(st?.affecte || '').trim();
@@ -374,7 +376,9 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
             <span className="student-fullname">{st.first_name?.toUpperCase()} {st.last_name?.toUpperCase()}</span>
             <span>Sexe: <strong>{st.gender || 'F'}</strong></span>
             <span>Redoublant(e): <strong>{st.is_repeater ? 'Oui' : 'Non'}</strong></span>
-            <span>Affecté(e): <strong>{getStudentAffecteStatus(st, false)}</strong></span>
+            {usesAffectation && (
+              <span>Affecté(e): <strong>{getStudentAffecteStatus(st, false)}</strong></span>
+            )}
           </div>
           <div className="student-profile-grid">
             <div>{translateBulletinWord("Matricule")}: <strong>{st.matricule || st.id.substring(0,8).toUpperCase()}</strong></div>
@@ -836,7 +840,9 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
             </span>
             <span>Sexe / الجنس : <strong>{st.gender || 'M'}</strong></span>
             <span>Redoublant(e) / معيد : <strong>{st.is_repeater ? 'Oui' : 'Non'}</strong></span>
-            <span>Affecté(e) : <strong>{getStudentAffecteStatus(st, false)}</strong></span>
+            {usesAffectation && (
+              <span>Affecté(e) : <strong>{getStudentAffecteStatus(st, false)}</strong></span>
+            )}
           </div>
           <div className="student-profile-grid">
             <div>
@@ -1272,7 +1278,9 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
             </span>
             <span>الجنس : <strong>{st.gender === 'F' ? 'أنثى' : 'ذكر'}</strong></span>
             <span>معيد(ة) : <strong>{st.is_repeater ? 'نعم' : 'لا'}</strong></span>
-            <span>الصفة : <strong>{getStudentAffecteStatus(st, true)}</strong></span>
+            {usesAffectation && (
+              <span>الصفة : <strong>{getStudentAffecteStatus(st, true)}</strong></span>
+            )}
           </div>
           <div className="student-profile-grid">
             <div>الرقم المدرسي : <strong>{toArDigits(st.matricule || st.id.substring(0,8))}</strong></div>

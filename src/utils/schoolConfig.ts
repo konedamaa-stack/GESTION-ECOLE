@@ -1,0 +1,49 @@
+/**
+ * Configuration métier spécifique par établissement.
+ * Certains établissements (écoles coraniques / franco-arabes) ne reçoivent pas
+ * d'élèves affectés par l'État et n'utilisent pas la distinction Affecté / Non affecté.
+ */
+
+export const KADY_SCHOOL_ID = 'a340e59e-7465-4a76-b8f3-43b204e3411d';
+
+export const NO_AFFECTATION_SCHOOL_IDS = new Set([
+  'd5f18887-c0dd-4380-bbae-06781b4887df', // مركز تعليم القرآن (quran)
+  '861f1343-a5ad-42f8-9462-8ec9373b698d', // École Dar Al-Arqam (arqam)
+  '509a77a3-5612-45e2-b762-26ff3a4acbdb', // مدرسة راية الاسلام (raya1)
+  '7821f66d-e98f-433d-9b6c-25810ee866e0', // مدرسة راية الاسلام (raya2)
+  'ad96bbb9-6ba4-4ff5-9bfd-9c411ad54a8c', // CHERIFLA ARABE (cherifla3)
+  '0e7d2ea1-cb85-4ca6-8b90-15aa5ebc1148', // مدرسة ابن تيمية ديفو-داتا (taymiyat)
+]);
+
+export const NO_AFFECTATION_SUBDOMAINS = new Set([
+  'quran',
+  'arqam',
+  'raya1',
+  'raya2',
+  'cherifla3',
+  'taymiyat',
+]);
+
+export function schoolUsesAffectation(school?: any): boolean {
+  if (!school) return true;
+
+  const id = String(school.school_id || school.id || '').trim();
+  if (id && NO_AFFECTATION_SCHOOL_IDS.has(id)) return false;
+
+  const sub = String(school.subdomain || '').toLowerCase().trim();
+  if (sub && NO_AFFECTATION_SUBDOMAINS.has(sub)) return false;
+
+  const rawName = `${school.school_name || ''} ${school.name || ''}`.toLowerCase();
+  if (
+    rawName.includes('مركز تعليم القرآن') ||
+    rawName.includes('dar al-arqam') ||
+    rawName.includes('راية الاسلام') ||
+    rawName.includes('راية الإسلام') ||
+    rawName.includes('cherifla arabe') ||
+    rawName.includes('ابن تيمية')
+  ) {
+    return false;
+  }
+
+  return true;
+}
