@@ -1046,6 +1046,7 @@ function App() {
 
   useEffect(() => {
     if (currentSchoolId) {
+      setSettingsData(null);
       setIsAppLoading(true);
       supabase.from('schools').select('*').eq('id', currentSchoolId).single().then(({ data }) => {
         if (data) {
@@ -1974,12 +1975,18 @@ function App() {
   };
 
   const fetchSettings = async () => {
-    const { data } = await supabase.from('school_settings').select('*').eq('school_id', currentSchoolId).single();
-    if (data) {
+    if (!currentSchoolId) {
+      setSettingsData(null);
+      return;
+    }
+    const { data, error } = await supabase.from('school_settings').select('*').eq('school_id', currentSchoolId).maybeSingle();
+    if (data && !error) {
       setSettingsData(data);
       if (data.bulletin_template) {
         setSelectedBulletinTemplate(data.bulletin_template);
       }
+    } else {
+      setSettingsData(null);
     }
   };
 
@@ -3838,30 +3845,32 @@ function App() {
   }), studentSortDirection);
 
   const currentSchoolObj = adminSchools?.find((s: any) => s.id === currentSchoolId) || subdomainSchool;
+  const activeSettings = settingsData && (!settingsData.school_id || settingsData.school_id === currentSchoolId) ? settingsData : null;
   const effectiveSchoolInfo = {
     ...currentSchoolObj,
-    ...settingsData,
-    school_name: settingsData?.school_name || currentSchoolObj?.name || "COLLEGE CONFESSIONNELLE CHERIFLA DIVO",
-    school_name_ar: settingsData?.school_name_ar || currentSchoolObj?.name_ar || "",
-    name: settingsData?.school_name || currentSchoolObj?.name || "COLLEGE CONFESSIONNELLE CHERIFLA DIVO",
-    logo_url: settingsData?.logo_url || currentSchoolObj?.logo_url || '/logo-coran.jpg',
-    phone: settingsData?.phone || currentSchoolObj?.phone || "00 00 00 00 00",
-    address: settingsData?.address || currentSchoolObj?.address || "Divo",
-    academic_year: settingsData?.academic_year || `${new Date().getFullYear()} - ${new Date().getFullYear() + 1}`,
-    director_name: settingsData?.director_name || "La Direction",
-    cashier_name: settingsData?.cashier_name || (
-      (settingsData?.school_name || currentSchoolObj?.name || '').includes('راية')
+    ...activeSettings,
+    school_id: currentSchoolId || activeSettings?.school_id || currentSchoolObj?.id,
+    school_name: activeSettings?.school_name || currentSchoolObj?.name || "COLLEGE CONFESSIONNELLE CHERIFLA DIVO",
+    school_name_ar: activeSettings?.school_name_ar || currentSchoolObj?.name_ar || "",
+    name: activeSettings?.school_name || currentSchoolObj?.name || "COLLEGE CONFESSIONNELLE CHERIFLA DIVO",
+    logo_url: activeSettings?.logo_url || currentSchoolObj?.logo_url || '/logo-coran.jpg',
+    phone: activeSettings?.phone || currentSchoolObj?.phone || "00 00 00 00 00",
+    address: activeSettings?.address || currentSchoolObj?.address || "Divo",
+    academic_year: activeSettings?.academic_year || `${new Date().getFullYear()} - ${new Date().getFullYear() + 1}`,
+    director_name: activeSettings?.director_name || "La Direction",
+    cashier_name: activeSettings?.cashier_name || (
+      (activeSettings?.school_name || currentSchoolObj?.name || '').includes('راية')
         ? "Mr CAMARA ALASSANE"
         : "La Caissière"
     ),
-    cashier_title: settingsData?.cashier_title || (
-      (settingsData?.school_name || currentSchoolObj?.name || '').includes('راية') || (settingsData?.cashier_name || '').toLowerCase().includes('mr')
+    cashier_title: activeSettings?.cashier_title || (
+      (activeSettings?.school_name || currentSchoolObj?.name || '').includes('راية') || (activeSettings?.cashier_name || '').toLowerCase().includes('mr')
         ? "Le Caissier"
         : "La Caissière"
     ),
-    show_affecte_receipt: settingsData?.show_affecte_receipt !== undefined
-      ? settingsData.show_affecte_receipt
-      : (currentSchoolId === 'a340e59e-7465-4a76-b8f3-43b204e3411d' || (currentSchoolObj?.name || '').includes('ECOLE') ? false : true)
+    show_affecte_receipt: (activeSettings?.show_affecte_receipt !== undefined && activeSettings?.show_affecte_receipt !== null)
+      ? activeSettings.show_affecte_receipt
+      : (currentSchoolId === 'a340e59e-7465-4a76-b8f3-43b204e3411d' ? false : true)
   };
 
   const handleExportStudents = (format: 'xlsx' | 'csv' = 'xlsx', overrideClassFilter?: string) => {
@@ -7642,7 +7651,7 @@ function App() {
         {/* Settings Content */}
         <div className="panel delay-200">
           {activeSettingsTab === 'general' && (
-            <form id="settingsForm" onSubmit={saveSettings}>
+            <form id="settingsForm" key={`settings-general-${currentSchoolId}-${settingsData?.id || 'none'}-${settingsData?.updated_at || ''}`} onSubmit={saveSettings}>
               <h3 className="panel-title" style={{ marginBottom: '24px', borderBottom: '1px solid var(--border-color)', paddingBottom: '16px' }}>{t('admin.settings.gen_title', 'Paramètres Généraux')}</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -7706,7 +7715,7 @@ function App() {
                     type="checkbox"
                     id="show_affecte_receipt"
                     name="show_affecte_receipt"
-                    defaultChecked={settingsData?.show_affecte_receipt !== undefined ? Boolean(settingsData.show_affecte_receipt) : (currentSchoolId !== 'a340e59e-7465-4a76-b8f3-43b204e3411d' && !(currentSchoolObj?.name || '').includes('ECOLE'))}
+                    defaultChecked={(settingsData?.show_affecte_receipt !== undefined && settingsData?.show_affecte_receipt !== null) ? Boolean(settingsData.show_affecte_receipt) : (currentSchoolId !== 'a340e59e-7465-4a76-b8f3-43b204e3411d')}
                     style={{ width: '18px', height: '18px', cursor: 'pointer' }}
                   />
                   <label htmlFor="show_affecte_receipt" style={{ fontSize: '0.9rem', cursor: 'pointer', fontWeight: 500 }}>

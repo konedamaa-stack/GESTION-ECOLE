@@ -129,7 +129,7 @@ export const SmallReceiptPreview: React.FC<SmallReceiptPreviewProps> = ({
     invoice?.school_id === 'a340e59e-7465-4a76-b8f3-43b204e3411d' ||
     String(schoolInfo?.director_name || '').toUpperCase().includes('KADY') ||
     String(schoolInfo?.cashier_name || '').toUpperCase().includes('KADY') ||
-    String(schoolInfo?.school_name || schoolInfo?.name || '').toUpperCase().includes('ECOLE CONFESSIONNELLE');
+    String(schoolInfo?.school_name || schoolInfo?.name || '').toUpperCase().includes('ECOLE CONFESSIONNELLE CHERIFLA');
   const showAffecteBadge = isExonere || (!isKadySchool && schoolInfo?.show_affecte_receipt !== false);
   
   // Calculs financiers
@@ -193,23 +193,22 @@ export const SmallReceiptPreview: React.FC<SmallReceiptPreviewProps> = ({
       lineHeight: '1.4',
       position: 'relative'
     }} dir={isAr ? 'rtl' : 'ltr'}>
-      {/* Mention AFFECTÉ / NON AFFECTÉ en haut à droite */}
+      {/* Mention AFFECTÉ / NON AFFECTÉ en haut à droite sans chevaucher le logo */}
       {showAffecteBadge && (
-        <div style={{
-          position: 'absolute',
-          top: '8px',
-          right: '8px',
-          border: '1.5px solid black',
-          padding: '2px 5px',
-          fontSize: '9px',
-          fontWeight: 800,
-          textTransform: 'uppercase',
-          letterSpacing: '0.5px',
-          backgroundColor: isAffecte ? '#eff6ff' : '#f8fafc',
-          color: 'black',
-          whiteSpace: 'nowrap'
-        }}>
-          {affecteLabel}
+        <div style={{ display: 'flex', justifyContent: isAr ? 'flex-start' : 'flex-end', marginBottom: '6px' }}>
+          <div style={{
+            border: '1.5px solid black',
+            padding: '2px 6px',
+            fontSize: '9.5px',
+            fontWeight: 800,
+            textTransform: 'uppercase',
+            letterSpacing: '0.5px',
+            backgroundColor: isAffecte ? '#eff6ff' : '#f8fafc',
+            color: 'black',
+            whiteSpace: 'nowrap'
+          }}>
+            {affecteLabel}
+          </div>
         </div>
       )}
 

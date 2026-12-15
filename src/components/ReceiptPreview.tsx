@@ -128,7 +128,7 @@ export const ReceiptPreview: React.FC<ReceiptPreviewProps> = ({
     invoice?.school_id === 'a340e59e-7465-4a76-b8f3-43b204e3411d' ||
     String(schoolInfo?.director_name || '').toUpperCase().includes('KADY') ||
     String(schoolInfo?.cashier_name || '').toUpperCase().includes('KADY') ||
-    String(schoolInfo?.school_name || schoolInfo?.name || '').toUpperCase().includes('ECOLE CONFESSIONNELLE');
+    String(schoolInfo?.school_name || schoolInfo?.name || '').toUpperCase().includes('ECOLE CONFESSIONNELLE CHERIFLA');
   const showAffecteBadge = isExonere || (!isKadySchool && schoolInfo?.show_affecte_receipt !== false);
   
   // Calculs financiers
@@ -208,7 +208,7 @@ export const ReceiptPreview: React.FC<ReceiptPreviewProps> = ({
             </div>
             <div style={{ fontSize: '12px' }}>{isAr ? 'الهاتف:' : 'CEL:'} {schoolPhone}</div>
           </div>
-          <div style={{ width: '110px', display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-start', height: '85px' }}>
+          <div style={{ minWidth: '110px', flexShrink: 0, display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-start', height: '85px' }}>
             {showAffecteBadge && (
               <span style={{
                 border: '2px solid black',

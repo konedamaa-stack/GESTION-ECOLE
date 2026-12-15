@@ -42,6 +42,24 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
   const schoolStatut = schoolInfo?.school_statut || 'Privé';
   const stampUrl = schoolInfo?.stamp_url || null;
 
+  const getStudentAffecteStatus = (st: any, isArabic: boolean) => {
+    const raw = String(st?.affecte || '').trim();
+    if (raw) {
+      const lower = raw.toLowerCase();
+      if (lower.includes('exonér') || lower.includes('exoner') || lower.includes('favori') || lower.includes('prise en charge')) {
+        return isArabic ? 'معفى' : 'Exonéré';
+      }
+      if (lower.includes('affect') && !lower.includes('non')) {
+        return isArabic ? 'موجّه' : 'Oui';
+      }
+      return isArabic ? 'غير موجّه' : 'Non';
+    }
+    if (st?.is_assigned !== undefined) {
+      return isArabic ? (st.is_assigned ? 'موجّه' : 'غير موجّه') : (st.is_assigned ? 'Oui' : 'Non');
+    }
+    return isArabic ? 'غير موجّه' : 'Non';
+  };
+
   const translateBulletinWord = (word: string) => {
     if (!i18n.language.startsWith('ar')) return word;
     const map: Record<string, string> = {
@@ -356,7 +374,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
             <span className="student-fullname">{st.first_name?.toUpperCase()} {st.last_name?.toUpperCase()}</span>
             <span>Sexe: <strong>{st.gender || 'F'}</strong></span>
             <span>Redoublant(e): <strong>{st.is_repeater ? 'Oui' : 'Non'}</strong></span>
-            <span>Affecté(e): <strong>{st.is_assigned !== undefined ? (st.is_assigned ? 'Oui' : 'Non') : '-'}</strong></span>
+            <span>Affecté(e): <strong>{getStudentAffecteStatus(st, false)}</strong></span>
           </div>
           <div className="student-profile-grid">
             <div>{translateBulletinWord("Matricule")}: <strong>{st.matricule || st.id.substring(0,8).toUpperCase()}</strong></div>
@@ -818,7 +836,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
             </span>
             <span>Sexe / الجنس : <strong>{st.gender || 'M'}</strong></span>
             <span>Redoublant(e) / معيد : <strong>{st.is_repeater ? 'Oui' : 'Non'}</strong></span>
-            <span>Affecté(e) : <strong>{st.is_assigned !== undefined ? (st.is_assigned ? 'Oui' : 'Non') : '-'}</strong></span>
+            <span>Affecté(e) : <strong>{getStudentAffecteStatus(st, false)}</strong></span>
           </div>
           <div className="student-profile-grid">
             <div>
@@ -1254,7 +1272,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
             </span>
             <span>الجنس : <strong>{st.gender === 'F' ? 'أنثى' : 'ذكر'}</strong></span>
             <span>معيد(ة) : <strong>{st.is_repeater ? 'نعم' : 'لا'}</strong></span>
-            <span>الصفة : <strong>{st.is_assigned !== undefined ? (st.is_assigned ? 'نظامي' : 'حر') : 'نظامي'}</strong></span>
+            <span>الصفة : <strong>{getStudentAffecteStatus(st, true)}</strong></span>
           </div>
           <div className="student-profile-grid">
             <div>الرقم المدرسي : <strong>{toArDigits(st.matricule || st.id.substring(0,8))}</strong></div>

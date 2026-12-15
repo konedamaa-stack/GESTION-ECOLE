@@ -61,8 +61,12 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
         const { data: sch } = await supabase.from('schools').select('*').eq('id', schoolId).maybeSingle();
         setSettings({
           ...set,
+          school_id: schoolId,
           school_name: sch?.name || set?.school_name || "COLLEGE CONFESSIONNELLE CHERIFLA DIVO",
-          logo_url: sch?.logo_url || null
+          logo_url: sch?.logo_url || null,
+          show_affecte_receipt: (set?.show_affecte_receipt !== undefined && set?.show_affecte_receipt !== null)
+            ? set.show_affecte_receipt
+            : (schoolId !== 'a340e59e-7465-4a76-b8f3-43b204e3411d')
         });
       }
     };
@@ -143,8 +147,12 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
         const { data: sch } = await supabase.from('schools').select('*').eq('id', targetStudent.school_id).maybeSingle();
         setSettings({
           ...set,
+          school_id: targetStudent.school_id,
           school_name: sch?.name || set?.school_name || "COLLEGE CONFESSIONNELLE CHERIFLA DIVO",
-          logo_url: sch?.logo_url || null
+          logo_url: sch?.logo_url || null,
+          show_affecte_receipt: (set?.show_affecte_receipt !== undefined && set?.show_affecte_receipt !== null)
+            ? set.show_affecte_receipt
+            : (targetStudent.school_id !== 'a340e59e-7465-4a76-b8f3-43b204e3411d')
         });
       }
 
