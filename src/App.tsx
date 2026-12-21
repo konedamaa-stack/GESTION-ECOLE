@@ -9042,11 +9042,18 @@ function App() {
                       <div className="form-group">
                         <label>Montant des frais de réinscription (CFA)</label>
                         <input
-                          type="number"
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          autoComplete="off"
                           name="reg_fee_amount"
                           className="form-input"
                           required
-                          defaultValue={isStudentExempt(editEntity) ? 0 : ''}
+                          defaultValue={isStudentExempt(editEntity) ? '0' : ''}
+                          onInput={(e) => {
+                            const input = e.currentTarget;
+                            input.value = input.value.replace(/\D/g, '');
+                          }}
                           placeholder="Ex: 25000"
                         />
                         <small style={{ color: 'var(--text-secondary)' }}>
@@ -9537,11 +9544,18 @@ function App() {
                     <div className="form-group">
                       <label>{t('admin.modals.amount', 'Montant (F)')}</label>
                       <input
-                        type="number"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        autoComplete="off"
                         name="amount"
                         className="form-input"
                         placeholder="Ex: 25000"
                         defaultValue={prefilledPaymentAmount || ""}
+                        onInput={(e) => {
+                          const input = e.currentTarget;
+                          input.value = input.value.replace(/\D/g, '');
+                        }}
                         required
                       />
                     </div>
@@ -9760,7 +9774,20 @@ function App() {
                             🎁 0 F CFA (Exonération totale)
                           </div>
                         ) : (
-                          <input type="number" name="tuition_fee" className="form-input" placeholder="Laisser vide pour utiliser le tarif de la classe" defaultValue={editEntity?.tuition_fee || ""} />
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            autoComplete="off"
+                            name="tuition_fee"
+                            className="form-input"
+                            placeholder="Laisser vide pour utiliser le tarif de la classe"
+                            defaultValue={editEntity?.tuition_fee || ""}
+                            onInput={(e) => {
+                              const input = e.currentTarget;
+                              input.value = input.value.replace(/\D/g, '');
+                            }}
+                          />
                         )}
                       </div>
                       <div className="form-group">
@@ -9929,13 +9956,19 @@ function App() {
                               )}
                             </label>
                             <input
-                              type="number"
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              autoComplete="off"
                               name="reg_fee_amount"
                               className="form-input"
                               required
                               placeholder={`Ex: ${totalAnnexes || 50000}`}
-                              value={registrationPaymentAmount !== '' ? registrationPaymentAmount : ''}
-                              onChange={(e) => setRegistrationPaymentAmount(e.target.value !== '' ? Number(e.target.value) : '')}
+                              value={registrationPaymentAmount !== '' ? String(registrationPaymentAmount) : ''}
+                              onChange={(e) => {
+                                const cleanVal = e.target.value.replace(/\D/g, '');
+                                setRegistrationPaymentAmount(cleanVal !== '' ? Number(cleanVal) : '');
+                              }}
                               style={{
                                 fontSize: '1.05rem',
                                 fontWeight: 700,
