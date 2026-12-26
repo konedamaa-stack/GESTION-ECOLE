@@ -531,7 +531,9 @@ function App() {
     setActiveModal(targetModal);
     setIsRankingGradesLoading(true);
     try {
-      const evals = evaluationsData.filter(e => e.class_id === classId && e.period === period && e.validation_status === 'approved');
+      const evals = targetModal === 'bulletin_preview'
+        ? evaluationsData.filter(e => e.class_id === classId && e.validation_status === 'approved')
+        : evaluationsData.filter(e => e.class_id === classId && e.period === period && e.validation_status === 'approved');
       const evalIds = evals.map(e => e.id);
       if (evalIds.length > 0) {
         let allGrades: any[] = [];
@@ -7855,6 +7857,30 @@ function App() {
                     </div>
                   </div>
 
+                  {/* Template 1b: Officiel Dar-Tawhid */}
+                  <div
+                    onClick={() => setSelectedBulletinTemplate('dar_tawhid')}
+                    style={{
+                      cursor: 'pointer',
+                      borderRadius: '12px',
+                      padding: '16px',
+                      border: selectedBulletinTemplate === 'dar_tawhid' ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
+                      backgroundColor: selectedBulletinTemplate === 'dar_tawhid' ? 'rgba(99, 102, 241, 0.08)' : 'var(--surface-color)',
+                      boxShadow: selectedBulletinTemplate === 'dar_tawhid' ? '0 4px 12px rgba(99, 102, 241, 0.15)' : 'none',
+                      transition: 'all 0.2s ease',
+                      position: 'relative'
+                    }}
+                  >
+                    {selectedBulletinTemplate === 'dar_tawhid' && (
+                      <span style={{ position: 'absolute', top: '10px', right: '10px', fontSize: '1.1rem' }}>✅</span>
+                    )}
+                    <div style={{ fontSize: '1.8rem', marginBottom: '8px' }}>📋</div>
+                    <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '4px' }}>Modèle Dar-Tawhid Divo</div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: '1.3' }}>
+                      Maquette officielle noir &amp; blanc conforme MEN/DREN Divo (Bilans Lettres/Sciences, 3 Trimestres, Distinctions &amp; Sanctions).
+                    </div>
+                  </div>
+
                   {/* Template 2: Franco-Arabe / Bilingue */}
                   <div
                     onClick={() => setSelectedBulletinTemplate('modern')}
@@ -10873,6 +10899,7 @@ function App() {
                           classSubjects={classSubjectsData}
                           targetStudentId={bulletinTargetStudentId}
                           schedules={schedulesData}
+                          teachers={teachersData}
                         />
                       </div>
                     </div>

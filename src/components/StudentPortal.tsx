@@ -127,7 +127,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
 
       // Schedules
       if (targetStudent.class_id) {
-        const { data: sched } = await supabase.from('schedules').select('*').eq('class_id', targetStudent.class_id).order('start_time');
+        const { data: sched } = await supabase.from('schedules').select('*, teachers(first_name, last_name)').eq('class_id', targetStudent.class_id).order('start_time');
         if (sched) setSchedules(sched);
       }
 
@@ -148,10 +148,11 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
         const { data: set } = await supabase.from('school_settings').select('*').eq('school_id', targetStudent.school_id).maybeSingle();
         const { data: sch } = await supabase.from('schools').select('*').eq('id', targetStudent.school_id).maybeSingle();
         setSettings({
+          ...sch,
           ...set,
           school_id: targetStudent.school_id,
           school_name: sch?.name || set?.school_name || "COLLEGE CONFESSIONNELLE CHERIFLA DIVO",
-          logo_url: sch?.logo_url || null,
+          logo_url: sch?.logo_url || set?.logo_url || null,
           show_affecte_receipt: !schoolUsesAffectation({ ...sch, ...set, school_id: targetStudent.school_id }) || targetStudent.school_id === KADY_SCHOOL_ID
             ? false
             : ((set?.show_affecte_receipt !== undefined && set?.show_affecte_receipt !== null) ? set.show_affecte_receipt : true)

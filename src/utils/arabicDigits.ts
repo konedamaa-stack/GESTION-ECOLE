@@ -45,3 +45,4 @@ export function formatLocalizedDate(
   const formatted = date.toLocaleDateString(isAr ? 'ar-EG' : 'fr-FR', options);
   return isAr ? toArDigits(formatted) : formatted;
 }
+

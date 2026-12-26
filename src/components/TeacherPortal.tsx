@@ -966,12 +966,13 @@ export default function TeacherPortal({ session, onLogout }: { session: any, onL
               <BulletinPreview 
                 classData={classesData.find(c => c.id === previewClassId)}
                 students={studentsData.filter(s => s.class_id === previewClassId)}
-                evaluations={evaluationsData.filter(e => e.class_id === previewClassId && e.period === previewPeriod && e.validation_status === 'approved')}
+                evaluations={evaluationsData.filter(e => e.class_id === previewClassId && e.validation_status === 'approved')}
                 grades={gradesData}
                 period={previewPeriod}
                 schoolInfo={settings}
                 classSubjects={classSubjects.filter(cs => cs.class_id === previewClassId)}
                 schedules={[]}
+                teachers={classesData.find(c => c.id === previewClassId)?.principal_teacher_id === session.id ? [session] : []}
                 targetStudentId={previewStudentId}
               />
             </div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { schoolUsesAffectation } from '../utils/schoolConfig';
+import { schoolUsesAffectation, isDarTawhidSchool } from '../utils/schoolConfig';
 import { toArDigits, localizeDigits } from '../utils/arabicDigits';
 
 interface BulletinPreviewProps {
@@ -12,6 +12,7 @@ interface BulletinPreviewProps {
   schoolInfo: any;
   classSubjects: any[];
   schedules?: any[];
+  teachers?: any[];
   targetStudentId?: string | null;
 }
 
@@ -24,6 +25,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
   schoolInfo, 
   classSubjects, 
   schedules, 
+  teachers,
   targetStudentId 
 }) => {
   const { i18n } = useTranslation();
@@ -235,23 +237,613 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
 
   const getTeacherName = (subject: string) => {
     if (!schedules || schedules.length === 0) return '';
-    const sched = schedules.find(s => s.class_id === classData?.id && s.subject === subject);
+    const normSubj = String(subject || '').trim().toLowerCase();
+    const sched = schedules.find(
+      s => s.class_id === classData?.id && String(s.subject || '').trim().toLowerCase() === normSubj
+    );
     if (sched && sched.teachers) {
       return `${sched.teachers.first_name || ''} ${sched.teachers.last_name || ''}`.trim();
     }
     return '';
   };
 
+  const getPrincipalTeacherName = () => {
+    const ptId = classData?.principal_teacher_id;
+    if (!ptId) return '';
+    const foundTeacher = teachers?.find(t => t.id === ptId);
+    if (foundTeacher) {
+      return `${foundTeacher.first_name || ''} ${foundTeacher.last_name || ''}`.trim();
+    }
+    const foundSched = schedules?.find(s => s.teacher_id === ptId && s.teachers);
+    if (foundSched?.teachers) {
+      return `${foundSched.teachers.first_name || ''} ${foundSched.teachers.last_name || ''}`.trim();
+    }
+    return '';
+  };
+
+  const computePeriodStats = (targetPeriod: string) => {
+    if (targetPeriod === period) {
+      const avgs: Record<string, number> = {};
+      const rks: Record<string, number> = {};
+      let hasAny = false;
+      students.forEach(st => {
+        const stStats = studentStats[st.id];
+        if (stStats && stStats.totalSubjectCoefs > 0) {
+          hasAny = true;
+          avgs[st.id] = stStats.generalAverage;
+          rks[st.id] = stStats.rank;
+        }
+      });
+      return hasAny ? { averages: avgs, ranks: rks } : null;
+    }
+
+    const pEvals = evaluations.filter(e => e.class_id === classData?.id && e.period === targetPeriod);
+    if (pEvals.length === 0) return null;
+    const pEvalIds = pEvals.map(e => e.id);
+    const pGrades = grades.filter(g => pEvalIds.includes(g.evaluation_id) && g.score !== null);
+    if (pGrades.length === 0) return null;
+
+    const pSubjects = Array.from(new Set(pEvals.map(e => e.subject)));
+    const pRanking: { id: string; avg: number; hasData: boolean }[] = [];
+
+    students.forEach(st => {
+      let totalW = 0;
+      let totalC = 0;
+      pSubjects.forEach(subj => {
+        const sEvals = pEvals.filter(e => e.subject === subj);
+        const sEvalIds = sEvals.map(e => e.id);
+        const coef = getSubjectCoef(subj);
+        const sGrades = pGrades.filter(g => g.student_id === st.id && sEvalIds.includes(g.evaluation_id));
+        if (sGrades.length > 0) {
+          const sumNorm = sGrades.reduce((acc, curr) => {
+            const ev = sEvals.find(e => e.id === curr.evaluation_id);
+            const max = ev?.max_score || 20;
+            return acc + (curr.score / max * 20);
+          }, 0);
+          totalW += (sumNorm / sGrades.length) * coef;
+          totalC += coef;
+        }
+      });
+      pRanking.push({ id: st.id, avg: totalC > 0 ? totalW / totalC : 0, hasData: totalC > 0 });
+    });
+
+    if (!pRanking.some(r => r.hasData)) return null;
+
+    pRanking.sort((a, b) => b.avg - a.avg);
+    const avgs: Record<string, number> = {};
+    const rks: Record<string, number> = {};
+    pRanking.forEach((r, idx) => {
+      if (r.hasData) {
+        avgs[r.id] = r.avg;
+        rks[r.id] = idx + 1;
+      }
+    });
+    return { averages: avgs, ranks: rks };
+  };
+
   const filteredStudents = students.filter(st => !targetStudentId || st.id === targetStudentId);
 
-  const lettresSubjects = ["Français", "COMPO_FRANCAIS", "Anglais", "ANGLAIS", "Philosophie", "PHILOSOPHIE", "Histoire-Géographie", "HG", "HISTOIRE-GEOGRAPHIE", "Espagnol", "Allemand", "LV2", "Arabe"];
-  const sciencesSubjects = ["Mathématiques", "MATHS", "MATHEMATIQUES", "Physique-Chimie", "PHYSIQUE", "PHYSIQUE-CHIMIE", "SVT", "Informatique", "INFORMATIQUE"];
+  const lettresSubjects = ["Français", "COMPO_FRANCAIS", "FRANCAIS", "Expression", "Orthographe", "Anglais", "ANGLAIS", "Philosophie", "PHILOSOPHIE", "Histoire-Géographie", "Histoire", "Géographie", "HG", "HISTOIRE-GEOGRAPHIE", "Espagnol", "Allemand", "LV2", "Arabe"];
+  const sciencesSubjects = ["Mathématiques", "Maths", "MATHS", "MATHEMATIQUES", "Physique-Chimie", "Physique", "Chimie", "PHYSIQUE", "PHYSIQUE-CHIMIE", "SVT", "Sciences", "Informatique", "INFORMATIQUE"];
 
   const categorizeSubject = (subj: string) => {
     const upper = (subj || '').toUpperCase();
     if (lettresSubjects.some(l => upper.includes(l.toUpperCase()))) return 'LETTRES';
     if (sciencesSubjects.some(s => upper.includes(s.toUpperCase()))) return 'SCIENCES';
     return 'AUTRES';
+  };
+
+  // ----------------------------------------------------
+  // TEMPLATE 1B: MODÈLE OFFICIEL DAR-TAWHID DIVO
+  // ----------------------------------------------------
+  const t1Summary = computePeriodStats('1er Trimestre');
+  const t2Summary = computePeriodStats('2ème Trimestre');
+  const t3Summary = computePeriodStats('3ème Trimestre');
+  const isThirdTrimester = String(period || '').includes('3ème') || String(period || '').includes('3e');
+
+  const annualSummary = (() => {
+    if (!isThirdTrimester) return null;
+    const rows = students.map(st => {
+      const vals = [
+        t1Summary?.averages[st.id],
+        t2Summary?.averages[st.id],
+        t3Summary?.averages[st.id]
+      ].filter((v): v is number => v !== undefined && v !== null && !isNaN(v));
+      const avg = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : (studentStats[st.id]?.generalAverage || 0);
+      return { id: st.id, avg };
+    });
+    rows.sort((a, b) => b.avg - a.avg);
+    const avgs: Record<string, number> = {};
+    const rks: Record<string, number> = {};
+    rows.forEach((r, idx) => {
+      avgs[r.id] = r.avg;
+      rks[r.id] = idx + 1;
+    });
+    return { averages: avgs, ranks: rks };
+  })();
+
+  const renderDarTawhid = (st: any) => {
+    const stats = studentStats[st.id];
+    const studentSubjs = subjects.filter(s => stats.subjects[s] !== undefined);
+    const lettres = studentSubjs.filter(s => categorizeSubject(s) === 'LETTRES');
+    const sciences = studentSubjs.filter(s => categorizeSubject(s) === 'SCIENCES');
+    const autres = studentSubjs.filter(s => categorizeSubject(s) === 'AUTRES');
+
+    const fmtDtNum = (num: number | null | undefined, maxDec: number = 2, fixed2: boolean = false) => {
+      if (num === null || num === undefined || isNaN(num)) return '';
+      const rounded = Number(num.toFixed(fixed2 ? 2 : maxDec));
+      const formatted = new Intl.NumberFormat('fr-FR', {
+        minimumFractionDigits: fixed2 ? 2 : 0,
+        maximumFractionDigits: fixed2 ? 2 : maxDec
+      }).format(rounded);
+      return isAr ? toArDigits(formatted) : formatted;
+    };
+
+    const fmtDtRank = (rank: number | null | undefined) => {
+      if (rank === null || rank === undefined || isNaN(rank)) return '';
+      if (isAr) return toArDigits(rank);
+      return rank === 1 ? '1 er' : `${rank} e`;
+    };
+
+    const calculateGroupTotal = (group: string[]) => {
+      let tMoy = 0;
+      group.forEach(s => {
+        const val = stats.subjects[s];
+        const coef = getSubjectCoef(s);
+        if (val !== undefined && val !== null) {
+          const maxScore = subjectMaxScores[s] || 20;
+          const val20 = (val / maxScore) * 20;
+          tMoy += val20 * coef;
+        }
+      });
+      return tMoy;
+    };
+
+    const renderDtSubjectRow = (s: string) => {
+      const val = stats.subjects[s];
+      const coef = getSubjectCoef(s);
+      const total = val * coef;
+      const sRank = subjectRanks[s]?.[st.id];
+      const teacherName = getTeacherName(s);
+      const maxScore = subjectMaxScores[s] || 20;
+      const showSubjRank = showRank && val > 0 && sRank;
+
+      return (
+        <tr key={s}>
+          <td style={{ textAlign: 'left', fontWeight: 500, paddingLeft: '5px', textTransform: 'uppercase' }}>
+            {s}
+          </td>
+          <td style={{ textAlign: 'center', fontWeight: 700 }}>
+            {fmtDtNum(val, 2)}{maxScore !== 20 ? ` /${fmtDtNum(maxScore, 0)}` : ''}
+          </td>
+          <td style={{ textAlign: 'center', fontWeight: 700 }}>
+            {fmtDtNum(coef, 0)}
+          </td>
+          <td style={{ textAlign: 'center', fontWeight: 700 }}>
+            {fmtDtNum(total, 2)}
+          </td>
+          <td style={{ textAlign: 'center', fontWeight: 700 }}>
+            {showSubjRank ? fmtDtRank(sRank) : ''}
+          </td>
+          <td style={{ textAlign: 'left', paddingLeft: '5px', fontWeight: 500 }}>
+            {getAppreciation(val, maxScore)}
+          </td>
+          <td style={{ textAlign: 'left', paddingLeft: '5px', fontSize: '9.5px', textTransform: 'uppercase' }}>
+            {showTeacherNames ? teacherName : ''}
+          </td>
+          <td></td>
+        </tr>
+      );
+    };
+
+    const renderDtGroup = (bilanLabel: string, group: string[]) => {
+      if (group.length === 0) return null;
+      const groupTotal = calculateGroupTotal(group);
+      return (
+        <React.Fragment key={bilanLabel}>
+          {group.map(renderDtSubjectRow)}
+          {bilanLabel !== 'AUTRES' && (
+            <tr className="dt-bilan-row">
+              <td colSpan={3} style={{ textAlign: 'center', letterSpacing: '1.2px' }}>
+                {bilanLabel}
+              </td>
+              <td style={{ textAlign: 'center', fontWeight: 700 }}>
+                {fmtDtNum(groupTotal, 2)}
+              </td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+            </tr>
+          )}
+        </React.Fragment>
+      );
+    };
+
+    const formattedDren = drenText.toUpperCase().startsWith('DREN')
+      ? drenText.toUpperCase()
+      : `DREN ${drenText.toUpperCase()}`;
+
+    const rawPhone = (!schoolInfo?.phone || schoolInfo.phone === '00 00 00 00 00')
+      ? (isDarTawhidSchool(schoolInfo) ? '01 03 41 17 43\n05 44 09 47 37' : '-')
+      : String(schoolInfo.phone);
+    const phoneLines = rawPhone.split(/[\n/|]+/).map(p => p.trim()).filter(Boolean);
+
+    const schoolDisplayName = (() => {
+      const raw = (schoolInfo?.school_name || schoolInfo?.name || 'COLLEGE PRIVE DAR-TAWHID DIVO').trim();
+      return raw.toUpperCase() === 'DAR-TAWHID' ? 'COLLEGE PRIVE DAR-TAWHID DIVO' : raw.toUpperCase();
+    })();
+
+    const dtCode = schoolInfo?.code || '198192';
+    const dtStatut = schoolInfo?.school_statut || 'Prive';
+    const academicYearStr = schoolInfo?.academic_year || `${new Date().getFullYear() - 1} - ${new Date().getFullYear()}`;
+    const cityStr = schoolInfo?.city || (drenText ? drenText.replace(/^DREN\s+/i, '') : 'Divo');
+    const directorName = schoolInfo?.studies_director_name || schoolInfo?.principal_name || (isDarTawhidSchool(schoolInfo) ? 'SANOGO GAOUSSOU' : (schoolInfo?.director_name || 'LA DIRECTION'));
+    const principalTeacher = getPrincipalTeacherName();
+
+    const displayedMainAvg = isThirdTrimester && annualSummary
+      ? (annualSummary.averages[st.id] ?? stats.generalAverage)
+      : stats.generalAverage;
+    const displayedMainRank = isThirdTrimester && annualSummary
+      ? (annualSummary.ranks[st.id] ?? stats.rank)
+      : stats.rank;
+
+    const todayStr = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const birthDateStr = st.birth_date ? new Date(st.birth_date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+
+    return (
+      <div key={st.id} className="bulletin-dartawhid-page">
+        {/* 1. Top Official Ministry Header */}
+        <div className="dt-top-header">
+          <div className="dt-top-left">
+            {ministryText.toUpperCase() === "MINISTERE DE L'EDUCATION NATIONALE ET DE L'ALPHABETISATION" ? (
+              <>
+                MINISTERE DE L'EDUCATION NATIONALE ET DE<br />
+                <span style={{ textDecoration: 'underline' }}>L'ALPHABETISATION</span><br />
+                {formattedDren}
+              </>
+            ) : (
+              <>
+                {ministryText}<br />
+                {formattedDren}
+              </>
+            )}
+          </div>
+          <div className="dt-top-center">
+            <div className="dt-top-center-title">{customTitle}</div>
+            <div className="dt-top-center-period">{period || '3ème Trimestre'}</div>
+          </div>
+          <div className="dt-top-right">
+            Année Scolaire<br />
+            <strong style={{ fontSize: '11.5px' }}>{localizeDigits(academicYearStr, isAr)}</strong>
+          </div>
+        </div>
+
+        {/* 2. School Identity Box */}
+        <div className="dt-school-box">
+          <div className="dt-school-left">
+            <div className="dt-school-logo">
+              <img
+                src={schoolInfo?.logo_url || '/logo-coran.jpg'}
+                alt="Logo"
+                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo-coran.jpg'; }}
+              />
+            </div>
+            <div className="dt-school-info">
+              <div className="dt-school-name-row">
+                Etablissement: <strong>{schoolDisplayName}</strong>
+              </div>
+              <div className="dt-school-meta-row">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <span style={{ lineHeight: 1.15, textAlign: 'center' }}>
+                    Adresse<br />Postale:
+                  </span>
+                  <strong style={{ fontSize: '11px' }}>{(schoolInfo?.address || drenText || 'DIVO').toUpperCase()}</strong>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                  <span>Telephone:</span>
+                  <div style={{ fontWeight: 700, lineHeight: 1.25 }}>
+                    {phoneLines.map((ph, i) => (
+                      <div key={i}>{localizeDigits(ph, isAr)}</div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="dt-school-right">
+            <div>Code: <strong>{localizeDigits(dtCode, isAr)}</strong></div>
+            <div>Statut: <strong>{dtStatut}</strong></div>
+          </div>
+        </div>
+
+        {/* 3. Student Identity Box */}
+        <div className="dt-student-box">
+          {/* Row 1 */}
+          <div className="dt-student-name">
+            {st.first_name?.toUpperCase()} {st.last_name?.toUpperCase()}
+          </div>
+          <div className="dt-field">
+            <span className="dt-field-lbl">Sexe:</span>
+            <span className="dt-field-val">{st.gender || ''}</span>
+          </div>
+          <div className="dt-field-right">
+            <span className="dt-field-lbl">Redoublant(e):</span>
+            <span className="dt-field-val">{st.is_repeater === true ? 'Oui' : st.is_repeater === false ? 'Non' : ''}</span>
+          </div>
+
+          {/* Row 2 */}
+          <div className="dt-field-narrow">
+            <span className="dt-field-lbl">Matricule:</span>
+            <span className="dt-field-val">{localizeDigits(st.matricule || '', isAr)}</span>
+          </div>
+          <div className="dt-field">
+            <span className="dt-field-lbl">Né(e) le:</span>
+            <span className="dt-field-val">{localizeDigits(birthDateStr, isAr)}</span>
+          </div>
+          <div className="dt-field-right">
+            <span className="dt-field-lbl">Affecté(e):</span>
+            <span className="dt-field-val">{usesAffectation ? (st.affecte || (st.is_assigned !== undefined ? (st.is_assigned ? 'Oui' : 'Non') : '')) : ''}</span>
+          </div>
+
+          {/* Row 3 */}
+          <div className="dt-field-narrow">
+            <span className="dt-field-lbl">Classe:</span>
+            <span className="dt-field-val">{classData?.name || ''}</span>
+          </div>
+          <div className="dt-field">
+            <span className="dt-field-lbl">Lieu de Naissance:</span>
+            <span className="dt-field-val">{st.birth_place || ''}</span>
+          </div>
+          <div></div>
+
+          {/* Row 4 */}
+          <div className="dt-field-narrow">
+            <span className="dt-field-lbl">Effectif:</span>
+            <span className="dt-field-val">{localizeDigits(students.length, isAr)}</span>
+          </div>
+          <div className="dt-field">
+            <span className="dt-field-lbl">Nationalité:</span>
+            <span className="dt-field-val">{st.nationality || ''}</span>
+          </div>
+          <div></div>
+        </div>
+
+        {/* 4. Subjects & Grades Table */}
+        <table className="dt-grades-table">
+          <thead>
+            <tr>
+              <th style={{ width: '28%' }}>DISCIPLINES</th>
+              <th style={{ width: '6.5%' }}>MOY</th>
+              <th style={{ width: '5.5%' }}>COEF</th>
+              <th style={{ width: '7.5%' }}>Total</th>
+              <th style={{ width: '5.5%' }}>RANG</th>
+              <th style={{ width: '14%', textAlign: 'left', paddingLeft: '5px' }}>Appréciations</th>
+              <th style={{ width: '19%' }}>PROFESSEUR</th>
+              <th style={{ width: '14%' }}>SIGNATURE</th>
+            </tr>
+          </thead>
+          <tbody>
+            {renderDtGroup('BILANS LETTRES', lettres)}
+            {renderDtGroup('BILAN SCIENCES', sciences)}
+            {renderDtGroup('AUTRES', autres)}
+
+            <tr className="dt-totaux-row">
+              <td colSpan={2} style={{ textAlign: 'center', letterSpacing: '1px' }}>
+                TOTAUX
+              </td>
+              <td style={{ textAlign: 'center' }}>{fmtDtNum(stats.totalSubjectCoefs, 0)}</td>
+              <td style={{ textAlign: 'center' }}>{fmtDtNum(stats.totalWeightedScore, 2)}</td>
+              <td colSpan={2}></td>
+              <td colSpan={2} style={{ textAlign: 'center', fontWeight: 500, fontSize: '10.5px' }}>
+                Resultat de la Classe
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* 5. Trimesters + Main Average + Class Result */}
+        <table className="dt-summary-table">
+          <tbody>
+            <tr>
+              {/* Trimestre 1 / 2 / 3 */}
+              <td style={{ width: '34.5%', padding: 0, verticalAlign: 'top', borderRight: '1px solid #000' }}>
+                <table className="dt-inner-table" style={{ fontSize: '10px' }}>
+                  <thead>
+                    <tr>
+                      <th style={{ width: '33.3%', borderTop: 'none', borderLeft: 'none', textAlign: 'center', fontWeight: 700 }}>Trimestre 1</th>
+                      <th style={{ width: '33.3%', borderTop: 'none', textAlign: 'center', fontWeight: 700 }}>Trimestre 2</th>
+                      <th style={{ width: '33.4%', borderTop: 'none', borderRight: 'none', textAlign: 'center', fontWeight: 700 }}>Trimestre 3</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style={{ borderLeft: 'none', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        Moy: <strong>{t1Summary && t1Summary.averages[st.id] !== undefined ? fmtDtNum(t1Summary.averages[st.id], 2) : '-'}</strong>
+                      </td>
+                      <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        Moy: <strong>{t2Summary && t2Summary.averages[st.id] !== undefined ? fmtDtNum(t2Summary.averages[st.id], 2) : '-'}</strong>
+                      </td>
+                      <td style={{ borderRight: 'none', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        Moy: <strong>{t3Summary && t3Summary.averages[st.id] !== undefined ? fmtDtNum(t3Summary.averages[st.id], 2) : '-'}</strong>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={{ borderLeft: 'none', borderBottom: 'none', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        Rang: <strong>{t1Summary && t1Summary.ranks[st.id] !== undefined ? fmtDtRank(t1Summary.ranks[st.id]) : '-'}</strong>
+                      </td>
+                      <td style={{ borderBottom: 'none', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        Rang: <strong>{t2Summary && t2Summary.ranks[st.id] !== undefined ? fmtDtRank(t2Summary.ranks[st.id]) : '-'}</strong>
+                      </td>
+                      <td style={{ borderRight: 'none', borderBottom: 'none', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        Rang: <strong>{t3Summary && t3Summary.ranks[st.id] !== undefined ? fmtDtRank(t3Summary.ranks[st.id]) : '-'}</strong>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </td>
+
+              {/* Moyenne Annuelle / Trimestrielle */}
+              <td style={{ width: '32.5%', padding: 0, verticalAlign: 'top', borderRight: '1px solid #000' }}>
+                <table className="dt-inner-table" style={{ textAlign: 'center' }}>
+                  <tbody>
+                    <tr>
+                      <td style={{ borderTop: 'none', borderLeft: 'none', borderRight: 'none', fontSize: '11.5px', padding: '3px 4px' }}>
+                        {isThirdTrimester ? 'Moyenne annuelle' : 'Moyenne trimestrielle'}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={{ borderLeft: 'none', borderRight: 'none', fontSize: '13px', fontWeight: 700, padding: '4px' }}>
+                        {fmtDtNum(displayedMainAvg, 2, true)} <span style={{ marginLeft: '6px' }}>/20</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={{ borderBottom: 'none', borderLeft: 'none', borderRight: 'none', padding: '3px 14px', fontSize: '11px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center' }}>
+                          <span>Rang:</span>
+                          <strong>{showRank ? fmtDtRank(displayedMainRank) : '-'}</strong>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </td>
+
+              {/* Résultat de la Classe */}
+              <td style={{ width: '33%', padding: 0, verticalAlign: 'top' }}>
+                {showClassStats ? (
+                  <table className="dt-inner-table" style={{ fontSize: '10px' }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: '42%', borderTop: 'none', borderLeft: 'none', paddingLeft: '6px' }}>Moyenne</td>
+                        <td style={{ width: '58%', borderTop: 'none', borderRight: 'none', textAlign: 'center', fontWeight: 600 }}>{fmtDtNum(classAvg, 2, true)}</td>
+                      </tr>
+                      <tr>
+                        <td style={{ borderLeft: 'none', paddingLeft: '6px' }}>Min:</td>
+                        <td style={{ borderRight: 'none', textAlign: 'center', fontWeight: 600 }}>{fmtDtNum(classMin, 2, true)}</td>
+                      </tr>
+                      <tr>
+                        <td style={{ borderLeft: 'none', borderBottom: 'none', paddingLeft: '6px' }}>Max:</td>
+                        <td style={{ borderRight: 'none', borderBottom: 'none', textAlign: 'center', fontWeight: 600 }}>{fmtDtNum(classMax, 2, true)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                ) : (
+                  <div style={{ padding: '12px', textAlign: 'center', color: '#64748b' }}>Statistiques masquées</div>
+                )}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* 6. Mentions & Distinctions | Décision de fin d'année | Chef d'établissement */}
+        {showSignatures && (
+          <table className="dt-bottom-table">
+            <tbody>
+              <tr>
+                {/* Left: Mentions du conseil de classe */}
+                <td style={{ width: '34.5%', verticalAlign: 'top', padding: 0, borderRight: '1px solid #000' }}>
+                  <div style={{ textAlign: 'center', padding: '3px 4px', borderBottom: '1px solid #000', fontSize: '10.5px', lineHeight: 1.25 }}>
+                    <div>Mentions du conseil de classe</div>
+                    <div>Distinctions</div>
+                  </div>
+                  <table className="dt-mentions-table">
+                    <tbody>
+                      <tr>
+                        <td style={{ width: '15%', borderLeft: 'none', textAlign: 'center' }}></td>
+                        <td style={{ width: '85%', borderRight: 'none' }}>Tableau d'honneur + félicitations</td>
+                      </tr>
+                      <tr>
+                        <td style={{ borderLeft: 'none', textAlign: 'center' }}></td>
+                        <td style={{ borderRight: 'none' }}>Tableau d'honneur + Encouragement</td>
+                      </tr>
+                      <tr>
+                        <td style={{ borderLeft: 'none', textAlign: 'center' }}></td>
+                        <td style={{ borderRight: 'none' }}>Tableau d'honneur</td>
+                      </tr>
+                      <tr>
+                        <td style={{ borderLeft: 'none', textAlign: 'center' }}></td>
+                        <td style={{ borderRight: 'none' }}>SANCTION</td>
+                      </tr>
+                      <tr>
+                        <td style={{ borderLeft: 'none', textAlign: 'center' }}></td>
+                        <td style={{ borderRight: 'none' }}>Avertissement travail</td>
+                      </tr>
+                      <tr>
+                        <td style={{ borderLeft: 'none', textAlign: 'center' }}></td>
+                        <td style={{ borderRight: 'none' }}>Avertissement conduite</td>
+                      </tr>
+                      <tr>
+                        <td style={{ borderLeft: 'none', textAlign: 'center' }}></td>
+                        <td style={{ borderRight: 'none' }}>Blame travail</td>
+                      </tr>
+                      <tr>
+                        <td style={{ borderLeft: 'none', borderBottom: 'none', textAlign: 'center' }}></td>
+                        <td style={{ borderRight: 'none', borderBottom: 'none' }}>Blame conduite</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+
+                {/* Center: Décision de fin d'année */}
+                <td style={{ width: '32.5%', verticalAlign: 'top', textAlign: 'center', padding: '8px 8px', borderRight: '1px solid #000' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '168px' }}>
+                    <div>
+                      <div style={{ fontSize: '12px', textDecoration: 'underline', marginBottom: '12px' }}>
+                        {isThirdTrimester ? "Decision de fin d'année" : "Décision du conseil"}
+                      </div>
+                      <div style={{ fontSize: '11px', marginBottom: '6px' }}>
+                        {isThirdTrimester
+                          ? (displayedMainAvg >= 10 ? 'Admis(e) en classe superieure' : 'Redoublement conseillé')
+                          : getAppreciation(displayedMainAvg, 20)}
+                      </div>
+                      <div style={{ fontSize: '11px' }}>
+                        {isThirdTrimester ? 'Voir CNO' : ''}
+                      </div>
+                    </div>
+
+                    <div style={{ fontSize: '11px' }}>Professeur principal</div>
+
+                    <div style={{ fontSize: '11px', textDecoration: principalTeacher ? 'underline' : 'none', fontWeight: 600 }}>
+                      {principalTeacher ? principalTeacher.toUpperCase() : ''}
+                    </div>
+                  </div>
+                </td>
+
+                {/* Right: Chef d'établissement */}
+                <td style={{ width: '33%', verticalAlign: 'top', textAlign: 'center', padding: '8px 8px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '168px' }}>
+                    <div style={{ fontSize: '11px' }}>Chef d'etablissement</div>
+
+                    <div>
+                      <div style={{ fontSize: '10.5px', marginBottom: '2px' }}>
+                        Fait a {cityStr} le:
+                      </div>
+                      <div style={{ fontSize: '11px', fontWeight: 700, marginBottom: '6px' }}>
+                        {localizeDigits(todayStr, isAr)}
+                      </div>
+                      <div style={{ fontSize: '11px', fontWeight: 700 }}>
+                        Le Directeur des Etudes
+                      </div>
+                    </div>
+
+                    {stampUrl && (
+                      <div style={{ margin: '2px 0' }}>
+                        <img src={stampUrl} alt="Cachet" style={{ maxHeight: '38px', maxWidth: '90px', objectFit: 'contain', opacity: 0.85 }} />
+                      </div>
+                    )}
+
+                    <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>
+                      {directorName}
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        )}
+      </div>
+    );
   };
 
   // ----------------------------------------------------
@@ -1624,6 +2216,9 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
   return (
     <div className="bulletins-container">
       {filteredStudents.map((st, idx) => {
+        if (template === 'dar_tawhid' || (isDarTawhidSchool(schoolInfo) && template !== 'compact')) {
+          return renderDarTawhid(st);
+        }
         if (template === 'modern') return renderModern(st);
         if (template === 'compact') return renderCompact(st, idx);
         if (template === 'primary') return renderPrimary(st);

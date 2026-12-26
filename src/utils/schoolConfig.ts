@@ -47,3 +47,18 @@ export function schoolUsesAffectation(school?: any): boolean {
 
   return true;
 }
+
+/**
+ * Détecte l'établissement DAR-TAWHID (Collège Privé Dar-Tawhid Divo)
+ * pour lui appliquer sa maquette officielle de bulletin trimestriel.
+ */
+export function isDarTawhidSchool(school?: any): boolean {
+  if (!school) return false;
+  const rawName = `${school.school_name || ''} ${school.name || ''} ${school.subdomain || ''}`.toLowerCase();
+  return (
+    rawName.includes('dar-tawhid') ||
+    rawName.includes('dar tawhid') ||
+    rawName.includes('dartawhid') ||
+    rawName.includes('دار التوحيد')
+  );
+}
