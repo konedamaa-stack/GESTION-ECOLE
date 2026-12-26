@@ -37,7 +37,7 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
 
   const [displayMode, setDisplayMode] = useState<CellDisplayMode>('both');
   const [pageOrientation, setPageOrientation] = useState<'landscape' | 'portrait'>('landscape');
-  const [showMatricule, setShowMatricule] = useState<boolean>(true);
+  const [showMatricule, setShowMatricule] = useState<boolean>(false);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -317,7 +317,7 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
       <style>{`
         @page {
           size: A4 ${pageOrientation};
-          margin: 8mm;
+          margin: 6mm;
         }
         @media print {
           html, body {
@@ -359,9 +359,13 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
             box-shadow: none !important;
             border: none !important;
           }
+          .ranking-table-wrapper {
+            overflow: visible !important;
+          }
           .ranking-table {
             width: 100% !important;
             max-width: 100% !important;
+            table-layout: auto !important;
             page-break-inside: auto;
           }
           .ranking-table tr {
@@ -375,8 +379,9 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
             display: table-footer-group;
           }
           .ranking-table th, .ranking-table td {
-            padding: 4px 3px !important;
-            font-size: 9.5px !important;
+            padding: 3px 2px !important;
+            font-size: ${subjects.length >= 12 ? '8px' : '9px'} !important;
+            white-space: normal !important;
           }
         }
       `}</style>
@@ -708,28 +713,37 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
             Aucun élève trouvé dans cette classe.
           </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
+          <div className="ranking-table-wrapper" style={{ overflowX: 'auto' }}>
             <table
               className="ranking-table"
               style={{
                 width: '100%',
                 borderCollapse: 'collapse',
-                fontSize: '0.78rem',
+                fontSize: subjects.length >= 12 ? '0.69rem' : '0.76rem',
                 border: '1.5px solid #94a3b8',
               }}
             >
               <thead>
                 <tr style={{ background: '#1e3a8a', color: '#ffffff' }}>
-                  <th style={{ padding: '7px 5px', border: '1px solid #cbd5e1', textAlign: 'center', width: '48px', whiteSpace: 'nowrap' }}>
+                  <th style={{ padding: '6px 4px', border: '1px solid #cbd5e1', textAlign: 'center', width: '40px', whiteSpace: 'nowrap' }}>
                     Rang
                   </th>
                   {showMatricule && (
-                    <th style={{ padding: '7px 5px', border: '1px solid #cbd5e1', textAlign: 'center', width: '78px', whiteSpace: 'nowrap' }}>
+                    <th style={{ padding: '6px 4px', border: '1px solid #cbd5e1', textAlign: 'center', width: '68px', whiteSpace: 'nowrap' }}>
                       Matricule
                     </th>
                   )}
-                  <th style={{ padding: '7px 6px', border: '1px solid #cbd5e1', textAlign: isAr ? 'right' : 'left', minWidth: '155px' }}>
-                    Nom & Prénom(s)
+                  <th style={{ padding: '6px 5px', border: '1px solid #cbd5e1', textAlign: isAr ? 'right' : 'left', minWidth: '125px' }}>
+                    Nom &amp; Prénom(s)
+                  </th>
+                  <th style={{ padding: '6px 4px', border: '1px solid #cbd5e1', textAlign: 'center', width: '56px', background: '#0f172a', whiteSpace: 'nowrap' }}>
+                    Moy. /20
+                  </th>
+                  <th style={{ padding: '6px 4px', border: '1px solid #cbd5e1', textAlign: 'center', width: '54px', background: '#1e40af', whiteSpace: 'nowrap' }}>
+                    Total Pts
+                  </th>
+                  <th style={{ padding: '6px 4px', border: '1px solid #cbd5e1', textAlign: 'center', width: '68px', background: '#172554', whiteSpace: 'nowrap' }}>
+                    Mention
                   </th>
 
                   {subjects.map((subj) => {
@@ -739,28 +753,19 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
                         key={subj}
                         title={`${subj} (Coefficient ${coef})`}
                         style={{
-                          padding: '6px 4px',
+                          padding: '5px 2px',
                           border: '1px solid #cbd5e1',
                           textAlign: 'center',
-                          minWidth: '52px',
                           lineHeight: 1.15,
+                          whiteSpace: 'normal',
+                          wordBreak: 'break-word',
                         }}
                       >
-                        <div style={{ fontWeight: 800, fontSize: '0.74rem' }}>{shortSubjectLabel(subj)}</div>
-                        <div style={{ fontSize: '0.66rem', fontWeight: 500, opacity: 0.9 }}>Coef.{coef}</div>
+                        <div style={{ fontWeight: 800, fontSize: subjects.length >= 12 ? '0.66rem' : '0.72rem' }}>{shortSubjectLabel(subj)}</div>
+                        <div style={{ fontSize: '0.62rem', fontWeight: 500, opacity: 0.9 }}>Coef.{coef}</div>
                       </th>
                     );
                   })}
-
-                  <th style={{ padding: '7px 5px', border: '1px solid #cbd5e1', textAlign: 'center', width: '66px', background: '#1e40af', whiteSpace: 'nowrap' }}>
-                    Total Pts
-                  </th>
-                  <th style={{ padding: '7px 5px', border: '1px solid #cbd5e1', textAlign: 'center', width: '66px', background: '#0f172a', whiteSpace: 'nowrap' }}>
-                    Moy. /20
-                  </th>
-                  <th style={{ padding: '7px 5px', border: '1px solid #cbd5e1', textAlign: 'center', width: '80px', whiteSpace: 'nowrap' }}>
-                    Mention
-                  </th>
                 </tr>
               </thead>
 
@@ -775,7 +780,7 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
                     <tr key={st.id} style={{ background: rowBg }}>
                       <td
                         style={{
-                          padding: '5px 4px',
+                          padding: '4px 3px',
                           border: '1px solid #cbd5e1',
                           textAlign: 'center',
                           fontWeight: 800,
@@ -788,20 +793,52 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
                       </td>
 
                       {showMatricule && (
-                        <td style={{ padding: '5px 5px', border: '1px solid #cbd5e1', fontFamily: 'monospace', fontSize: '0.73rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '4px 4px', border: '1px solid #cbd5e1', fontFamily: 'monospace', fontSize: '0.7rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
                           {st.matricule || '-'}
                         </td>
                       )}
 
-                      <td style={{ padding: '5px 6px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
+                      <td style={{ padding: '4px 5px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
                         {fullName}
+                      </td>
+
+                      <td
+                        style={{
+                          padding: '4px 3px',
+                          border: '1px solid #cbd5e1',
+                          textAlign: 'center',
+                          fontWeight: 900,
+                          whiteSpace: 'nowrap',
+                          background: row.hasGrades ? (isPassing ? '#ecfdf5' : '#fef2f2') : '#f8fafc',
+                          color: row.hasGrades ? (isPassing ? '#047857' : '#dc2626') : '#94a3b8',
+                        }}
+                      >
+                        {row.hasGrades && row.generalAverage !== null ? formatNum(row.generalAverage, 2) : '-'}
+                      </td>
+
+                      <td
+                        style={{
+                          padding: '4px 3px',
+                          border: '1px solid #cbd5e1',
+                          textAlign: 'center',
+                          fontWeight: 700,
+                          background: '#eff6ff',
+                          color: '#1e3a8a',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {row.hasGrades ? formatNum(row.totalWeightedScore, 2) : '-'}
+                      </td>
+
+                      <td style={{ padding: '4px 3px', border: '1px solid #cbd5e1', textAlign: 'center', fontSize: '0.68rem', fontWeight: 700, whiteSpace: 'nowrap', color: row.hasGrades ? (isPassing ? '#065f46' : '#991b1b') : '#64748b' }}>
+                        {getMention(row.generalAverage)}
                       </td>
 
                       {subjects.map((subj) => {
                         const d = row.subjectDetails[subj];
                         if (!d) {
                           return (
-                            <td key={subj} style={{ padding: '5px 3px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#94a3b8' }}>
+                            <td key={subj} style={{ padding: '4px 2px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#94a3b8' }}>
                               -
                             </td>
                           );
@@ -812,7 +849,7 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
                           <td
                             key={subj}
                             style={{
-                              padding: '4px 3px',
+                              padding: '3px 2px',
                               border: '1px solid #cbd5e1',
                               textAlign: 'center',
                               lineHeight: 1.15,
@@ -835,7 +872,7 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
                                   {formatNum(d.points20, 1)}
                                 </div>
                                 {d.coef !== 1 && (
-                                  <div style={{ fontSize: '0.66rem', color: '#64748b' }}>
+                                  <div style={{ fontSize: '0.62rem', color: '#64748b' }}>
                                     ({formatNum(d.avg, 1)})
                                   </div>
                                 )}
@@ -844,38 +881,6 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
                           </td>
                         );
                       })}
-
-                      <td
-                        style={{
-                          padding: '5px 4px',
-                          border: '1px solid #cbd5e1',
-                          textAlign: 'center',
-                          fontWeight: 700,
-                          background: '#eff6ff',
-                          color: '#1e3a8a',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {row.hasGrades ? formatNum(row.totalWeightedScore, 2) : '-'}
-                      </td>
-
-                      <td
-                        style={{
-                          padding: '5px 4px',
-                          border: '1px solid #cbd5e1',
-                          textAlign: 'center',
-                          fontWeight: 900,
-                          whiteSpace: 'nowrap',
-                          background: row.hasGrades ? (isPassing ? '#ecfdf5' : '#fef2f2') : '#f8fafc',
-                          color: row.hasGrades ? (isPassing ? '#047857' : '#dc2626') : '#94a3b8',
-                        }}
-                      >
-                        {row.hasGrades && row.generalAverage !== null ? formatNum(row.generalAverage, 2) : '-'}
-                      </td>
-
-                      <td style={{ padding: '5px 4px', border: '1px solid #cbd5e1', textAlign: 'center', fontSize: '0.72rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                        {getMention(row.generalAverage)}
-                      </td>
                     </tr>
                   );
                 })}
@@ -883,8 +888,17 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
 
               <tfoot>
                 <tr style={{ background: '#f1f5f9', borderTop: '2px solid #64748b', fontWeight: 800 }}>
-                  <td colSpan={showMatricule ? 3 : 2} style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right', textTransform: 'uppercase' }}>
+                  <td colSpan={showMatricule ? 3 : 2} style={{ padding: '5px 6px', border: '1px solid #cbd5e1', textAlign: 'right', textTransform: 'uppercase' }}>
                     Moyenne de la classe :
+                  </td>
+                  <td style={{ padding: '5px 3px', border: '1px solid #cbd5e1', textAlign: 'center', background: '#dbeafe', color: '#1e3a8a', fontSize: '0.82rem' }}>
+                    {classSummary.gradedCount > 0 ? formatNum(classSummary.avgClass, 2) : '-'}
+                  </td>
+                  <td style={{ padding: '5px 3px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#1e3a8a' }}>
+                    -
+                  </td>
+                  <td style={{ padding: '5px 3px', border: '1px solid #cbd5e1', textAlign: 'center', fontSize: '0.68rem' }}>
+                    {classSummary.passRate}% admis
                   </td>
                   {subjects.map((subj) => {
                     const sa = classSummary.subjectAverages[subj];
@@ -893,20 +907,11 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
                         ? sa?.avgNote
                         : sa?.avgPoints;
                     return (
-                      <td key={subj} style={{ padding: '6px 3px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#1e3a8a' }}>
+                      <td key={subj} style={{ padding: '5px 2px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#1e3a8a' }}>
                         {val !== null && val !== undefined ? formatNum(val, 1) : '-'}
                       </td>
                     );
                   })}
-                  <td style={{ padding: '6px 4px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#1e3a8a' }}>
-                    -
-                  </td>
-                  <td style={{ padding: '6px 4px', border: '1px solid #cbd5e1', textAlign: 'center', background: '#dbeafe', color: '#1e3a8a', fontSize: '0.85rem' }}>
-                    {classSummary.gradedCount > 0 ? formatNum(classSummary.avgClass, 2) : '-'}
-                  </td>
-                  <td style={{ padding: '6px 4px', border: '1px solid #cbd5e1', textAlign: 'center', fontSize: '0.72rem' }}>
-                    {classSummary.passRate}% admis
-                  </td>
                 </tr>
               </tfoot>
             </table>
@@ -970,3 +975,4 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
 
   return createPortal(modalContent, document.body);
 };
+
