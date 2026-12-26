@@ -18,6 +18,24 @@ interface ClassRankingPrintPreviewProps {
 }
 
 type CellDisplayMode = 'both' | 'points' | 'notes';
+type ScaleMode = 'auto' | '1' | '0.9' | '0.8' | '0.7';
+
+const toArDigits = (val: any): string => {
+  if (val === null || val === undefined || val === '') return '-';
+  const arMap: Record<string, string> = {
+    '0': '٠',
+    '1': '١',
+    '2': '٢',
+    '3': '٣',
+    '4': '٤',
+    '5': '٥',
+    '6': '٦',
+    '7': '٧',
+    '8': '٨',
+    '9': '٩',
+  };
+  return String(val).replace(/[0-9]/g, (d) => arMap[d] || d);
+};
 
 export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> = ({
   classData,
@@ -33,11 +51,17 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
   onClose,
 }) => {
   const { i18n } = useTranslation();
-  const isAr = i18n.language.startsWith('ar');
+  const isAppArabic = i18n.language.startsWith('ar');
 
+  const [useArabic, setUseArabic] = useState<boolean>(isAppArabic);
   const [displayMode, setDisplayMode] = useState<CellDisplayMode>('both');
   const [pageOrientation, setPageOrientation] = useState<'landscape' | 'portrait'>('landscape');
   const [showMatricule, setShowMatricule] = useState<boolean>(false);
+  const [scaleMode, setScaleMode] = useState<ScaleMode>('auto');
+
+  useEffect(() => {
+    setUseArabic(i18n.language.startsWith('ar'));
+  }, [i18n.language]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -51,10 +75,16 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
 
   const formatNum = (num: number | null | undefined, decimals: number = 2) => {
     if (num === null || num === undefined || isNaN(num)) return '-';
-    return new Intl.NumberFormat('fr-FR', {
+    const formatted = new Intl.NumberFormat(useArabic ? 'ar-EG' : 'fr-FR', {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     }).format(num);
+    return useArabic ? toArDigits(formatted) : formatted;
+  };
+
+  const formatPlainNum = (val: string | number | null | undefined) => {
+    if (val === null || val === undefined || val === '') return '-';
+    return useArabic ? toArDigits(String(val)) : String(val);
   };
 
   const approvedEvals = useMemo(() => {
@@ -69,8 +99,8 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
 
   const subjects = useMemo(() => {
     const unique = Array.from(new Set(approvedEvals.map((e) => e.subject).filter(Boolean)));
-    return unique.sort((a, b) => String(a).localeCompare(String(b), 'fr'));
-  }, [approvedEvals]);
+    return unique.sort((a, b) => String(a).localeCompare(String(b), useArabic ? 'ar' : 'fr'));
+  }, [approvedEvals, useArabic]);
 
   const getSubjectCoef = (subject: string): number => {
     const found = (classSubjects || []).find(
@@ -82,6 +112,15 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
 
   const getMention = (avg: number | null) => {
     if (avg === null) return '-';
+    if (useArabic) {
+      if (avg >= 16) return 'ممتاز';
+      if (avg >= 14) return 'جيد';
+      if (avg >= 12) return 'مستحسن';
+      if (avg >= 10) return 'مقبول';
+      if (avg >= 8) return 'غير كاف';
+      if (avg >= 5) return 'ضعيف';
+      return 'ضعيف جداً';
+    }
     if (avg >= 16) return 'Très Bien';
     if (avg >= 14) return 'Bien';
     if (avg >= 12) return 'Assez Bien';
@@ -89,6 +128,16 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
     if (avg >= 8) return 'Insuffisant';
     if (avg >= 5) return 'Faible';
     return 'Très Faible';
+  };
+
+  const getArabicPeriodName = (p: string) => {
+    if (!p) return 'الفترة الأولى';
+    if (p.includes('1er Trimestre')) return 'الفصل الأول';
+    if (p.includes('2ème Trimestre')) return 'الفصل الثاني';
+    if (p.includes('3ème Trimestre')) return 'الفصل الثالث';
+    if (p.includes('1er Semestre')) return 'السداسي الأول';
+    if (p.includes('2ème Semestre')) return 'السداسي الثاني';
+    return p;
   };
 
   const { rankedRows, subjectMeta, classSummary } = useMemo(() => {
@@ -242,17 +291,25 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
 
   const formatRank = (rank: number, isExAequo: boolean) => {
     if (!rank || rank <= 0) return '-';
-    const base = rank === 1 ? '1er' : `${rank}ème`;
+    if (useArabic) {
+      const arRank = toArDigits(rank);
+      return isExAequo ? `${arRank} م` : arRank;
+    }
+    const base = rank === 1 ? '1er' : `${rank}e`;
     return isExAequo ? `${base} ex` : base;
   };
 
   const handleExportExcel = () => {
     const excelRows = rankedRows.map((row) => {
       const st = row.student;
+      const studentName = useArabic && (st.first_name_ar || st.last_name_ar)
+        ? `${st.first_name_ar || ''} ${st.last_name_ar || ''}`.trim()
+        : `${(st.first_name || '').toUpperCase()} ${(st.last_name || '').toUpperCase()}`.trim();
+
       const base: Record<string, any> = {
-        Rang: row.hasGrades ? formatRank(row.rank, row.isExAequo) : '-',
-        Matricule: st.matricule || '',
-        'Nom & Prénom(s)': `${(st.first_name || '').toUpperCase()} ${(st.last_name || '').toUpperCase()}`.trim(),
+        [useArabic ? 'الرتبة' : 'Rang']: row.hasGrades ? formatRank(row.rank, row.isExAequo) : '-',
+        [useArabic ? 'رقم التسجيل' : 'Matricule']: formatPlainNum(st.matricule || ''),
+        [useArabic ? 'الاسم واللقب' : 'Nom & Prénom(s)']: studentName,
       };
 
       subjects.forEach((subj) => {
@@ -261,17 +318,17 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
         if (displayMode === 'notes') {
           base[`${subj} (/${subjectMeta[subj]?.maxScore || 20})`] = d ? Number(d.avg.toFixed(2)) : '-';
         } else if (displayMode === 'points') {
-          base[`${subj} (Pts Coef.${coef})`] = d ? Number(d.points20.toFixed(2)) : '-';
+          base[`${subj} (Pts x${coef})`] = d ? Number(d.points20.toFixed(2)) : '-';
         } else {
           base[`${subj} (Note)`] = d ? Number(d.avg.toFixed(2)) : '-';
           base[`${subj} (Pts x${coef})`] = d ? Number(d.points20.toFixed(2)) : '-';
         }
       });
 
-      base['Total Points'] = row.hasGrades ? Number(row.totalWeightedScore.toFixed(2)) : '-';
-      base['Total Coefs'] = row.hasGrades ? row.totalSubjectCoefs : '-';
-      base['Moyenne (/20)'] = row.hasGrades && row.generalAverage !== null ? Number(row.generalAverage.toFixed(2)) : '-';
-      base['Mention'] = getMention(row.generalAverage);
+      base[useArabic ? 'مجموع النقاط' : 'Total Points'] = row.hasGrades ? Number(row.totalWeightedScore.toFixed(2)) : '-';
+      base[useArabic ? 'مجموع المعاملات' : 'Total Coefs'] = row.hasGrades ? row.totalSubjectCoefs : '-';
+      base[useArabic ? 'المعدل (/20)' : 'Moyenne (/20)'] = row.hasGrades && row.generalAverage !== null ? Number(row.generalAverage.toFixed(2)) : '-';
+      base[useArabic ? 'التقدير' : 'Mention'] = getMention(row.generalAverage);
       return base;
     });
 
@@ -293,9 +350,34 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
       'Éducation Musicale': 'Éd. Mus.',
       'Arts Plastiques': 'Arts Pl.',
       'Éducation Civique': 'EDHC',
+      'قواعد الإملاء': 'الإملاء',
+      'حفظ القرآن': 'الحفظ',
     };
     return map[subj] || subj;
   };
+
+  // Automatic compactness calculation based on number of subjects so ALL columns fit without overflow
+  const subCount = subjects.length;
+  const computedZoom = useMemo(() => {
+    if (scaleMode !== 'auto') return Number(scaleMode);
+    if (subCount >= 16) return 0.78;
+    if (subCount >= 12) return 0.85;
+    if (subCount >= 9) return 0.92;
+    return 1;
+  }, [scaleMode, subCount]);
+
+  const screenFontSize = subCount >= 15 ? '9.5px' : subCount >= 11 ? '10.5px' : subCount >= 7 ? '11.5px' : '12.5px';
+  const printFontSize = subCount >= 15 ? '6.8px' : subCount >= 11 ? '7.8px' : subCount >= 7 ? '8.5px' : '9.5px';
+
+  // Fixed column widths in percentage/px so total fits 100% cleanly on A4 Landscape & Laptop
+  const fixedRankPct = subCount >= 12 ? 3.5 : 4.5;
+  const fixedMatPct = showMatricule ? (subCount >= 12 ? 5.5 : 7) : 0;
+  const fixedNamePct = subCount >= 14 ? 12 : subCount >= 10 ? 14 : 17;
+  const fixedTotalPct = subCount >= 12 ? 4.8 : 6;
+  const fixedAvgPct = subCount >= 12 ? 4.8 : 6;
+  const fixedMentionPct = subCount >= 12 ? 6.2 : 8;
+  const usedPct = fixedRankPct + fixedMatPct + fixedNamePct + fixedTotalPct + fixedAvgPct + fixedMentionPct;
+  const perSubjectPct = subCount > 0 ? (100 - usedPct) / subCount : 0;
 
   const modalContent = (
     <div
@@ -309,15 +391,24 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
         backgroundColor: '#f8fafc',
         zIndex: 99999,
         overflowY: 'auto',
-        padding: '20px',
+        padding: '12px',
         color: '#0f172a',
-        fontFamily: '"Inter", "Segoe UI", sans-serif',
+        fontFamily: useArabic ? '"Noto Naskh Arabic", "Cairo", "Tajawal", sans-serif' : '"Inter", "Segoe UI", sans-serif',
       }}
     >
       <style>{`
         @page {
           size: A4 ${pageOrientation};
-          margin: 6mm;
+          margin: 4mm;
+        }
+        .ranking-table {
+          width: 100%;
+          table-layout: fixed;
+          border-collapse: collapse;
+        }
+        .ranking-table th, .ranking-table td {
+          box-sizing: border-box;
+          overflow-wrap: break-word;
         }
         @media print {
           html, body {
@@ -355,17 +446,18 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
             width: 100% !important;
             max-width: 100% !important;
             margin: 0 !important;
-            padding: 0 !important;
+            padding: 2mm !important;
             box-shadow: none !important;
             border: none !important;
           }
           .ranking-table-wrapper {
             overflow: visible !important;
+            zoom: 1 !important;
           }
           .ranking-table {
             width: 100% !important;
             max-width: 100% !important;
-            table-layout: auto !important;
+            table-layout: fixed !important;
             page-break-inside: auto;
           }
           .ranking-table tr {
@@ -379,9 +471,10 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
             display: table-footer-group;
           }
           .ranking-table th, .ranking-table td {
-            padding: 3px 2px !important;
-            font-size: ${subjects.length >= 12 ? '8px' : '9px'} !important;
+            padding: 2px 1.5px !important;
+            font-size: ${printFontSize} !important;
             white-space: normal !important;
+            word-break: break-word !important;
           }
         }
       `}</style>
@@ -397,38 +490,38 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
-          gap: '12px',
+          gap: '8px',
           background: '#ffffff',
-          padding: '14px 20px',
-          borderRadius: '12px',
-          marginBottom: '20px',
+          padding: '10px 14px',
+          borderRadius: '10px',
+          marginBottom: '12px',
           border: '1px solid #bfdbfe',
           boxShadow: '0 4px 14px rgba(37, 99, 235, 0.08)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{ fontSize: '1.5rem' }}>🏆</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span style={{ fontSize: '1.3rem' }}>🏆</span>
           <div>
-            <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#1e3a8a' }}>
-              Classement des Élèves par Rang & Points par Matière
+            <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#1e3a8a' }}>
+              {useArabic ? 'ترتيب التلاميذ حسب المعدل ونقاط المواد' : 'Classement des Élèves par Rang & Points'}
             </div>
-            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-              {classData?.name || 'Classe'} • {period} • {rankedRows.length} élève(s)
+            <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
+              {classData?.name || '-'} • {useArabic ? getArabicPeriodName(period) : period} • {formatPlainNum(rankedRows.length)} {useArabic ? 'تلميذ' : 'élève(s)'}
             </div>
           </div>
         </div>
 
         {/* Selectors */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
           {classes.length > 0 && onChangeSelection && (
             <select
               value={classData?.id || ''}
               onChange={(e) => onChangeSelection(e.target.value, period)}
               style={{
-                padding: '6px 10px',
-                borderRadius: '7px',
+                padding: '5px 8px',
+                borderRadius: '6px',
                 border: '1px solid #cbd5e1',
-                fontSize: '0.84rem',
+                fontSize: '0.8rem',
                 fontWeight: 600,
                 background: '#f8fafc',
                 color: '#0f172a',
@@ -447,20 +540,20 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
               value={period}
               onChange={(e) => onChangeSelection(classData?.id, e.target.value)}
               style={{
-                padding: '6px 10px',
-                borderRadius: '7px',
+                padding: '5px 8px',
+                borderRadius: '6px',
                 border: '1px solid #cbd5e1',
-                fontSize: '0.84rem',
+                fontSize: '0.8rem',
                 fontWeight: 600,
                 background: '#f8fafc',
                 color: '#0f172a',
               }}
             >
-              <option value="1er Trimestre">1er Trimestre</option>
-              <option value="2ème Trimestre">2ème Trimestre</option>
-              <option value="3ème Trimestre">3ème Trimestre</option>
-              <option value="1er Semestre">1er Semestre</option>
-              <option value="2ème Semestre">2ème Semestre</option>
+              <option value="1er Trimestre">{useArabic ? 'الفصل الأول' : '1er Trimestre'}</option>
+              <option value="2ème Trimestre">{useArabic ? 'الفصل الثاني' : '2ème Trimestre'}</option>
+              <option value="3ème Trimestre">{useArabic ? 'الفصل الثالث' : '3ème Trimestre'}</option>
+              <option value="1er Semestre">{useArabic ? 'السداسي الأول' : '1er Semestre'}</option>
+              <option value="2ème Semestre">{useArabic ? 'السداسي الثاني' : '2ème Semestre'}</option>
             </select>
           )}
 
@@ -469,25 +562,25 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
             style={{
               display: 'flex',
               background: '#f1f5f9',
-              padding: '3px',
-              borderRadius: '8px',
+              padding: '2px',
+              borderRadius: '7px',
               border: '1px solid #cbd5e1',
             }}
           >
             {[
-              { id: 'both', label: 'Points + Note' },
-              { id: 'points', label: 'Points seuls' },
-              { id: 'notes', label: 'Notes (/20)' },
+              { id: 'both', label: useArabic ? 'النقاط + المعدل' : 'Points + Note' },
+              { id: 'points', label: useArabic ? 'النقاط فقط' : 'Points seuls' },
+              { id: 'notes', label: useArabic ? 'المعدلات' : 'Notes (/20)' },
             ].map((m) => (
               <button
                 key={m.id}
                 type="button"
                 onClick={() => setDisplayMode(m.id as CellDisplayMode)}
                 style={{
-                  padding: '5px 10px',
-                  fontSize: '0.8rem',
+                  padding: '4px 8px',
+                  fontSize: '0.76rem',
                   fontWeight: 700,
-                  borderRadius: '6px',
+                  borderRadius: '5px',
                   border: 'none',
                   cursor: 'pointer',
                   background: displayMode === m.id ? '#2563eb' : 'transparent',
@@ -499,31 +592,71 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
             ))}
           </div>
 
+          {/* Scale / Zoom selector */}
+          <select
+            value={scaleMode}
+            onChange={(e) => setScaleMode(e.target.value as ScaleMode)}
+            title="Taille d'affichage"
+            style={{
+              padding: '5px 7px',
+              borderRadius: '6px',
+              border: '1px solid #cbd5e1',
+              fontSize: '0.76rem',
+              fontWeight: 600,
+              background: '#ffffff',
+              color: '#334155',
+            }}
+          >
+            <option value="auto">Taille: Auto</option>
+            <option value="1">100%</option>
+            <option value="0.9">90%</option>
+            <option value="0.8">80%</option>
+            <option value="0.7">70%</option>
+          </select>
+
+          {/* Arabic / French + Arabic digits toggle */}
+          <button
+            type="button"
+            onClick={() => setUseArabic((v) => !v)}
+            style={{
+              padding: '5px 9px',
+              fontSize: '0.76rem',
+              fontWeight: 700,
+              borderRadius: '6px',
+              border: '1px solid #cbd5e1',
+              background: useArabic ? '#ecfdf5' : '#ffffff',
+              color: useArabic ? '#047857' : '#334155',
+              cursor: 'pointer',
+            }}
+          >
+            {useArabic ? '🇸🇦 عربي (١٢٣)' : '🇫🇷 Français (123)'}
+          </button>
+
           <button
             type="button"
             onClick={() => setShowMatricule((v) => !v)}
             style={{
-              padding: '6px 10px',
-              fontSize: '0.8rem',
+              padding: '5px 8px',
+              fontSize: '0.76rem',
               fontWeight: 600,
-              borderRadius: '7px',
+              borderRadius: '6px',
               border: '1px solid #cbd5e1',
               background: showMatricule ? '#eff6ff' : '#ffffff',
               color: showMatricule ? '#1d4ed8' : '#475569',
               cursor: 'pointer',
             }}
           >
-            {showMatricule ? '✓ Matricule' : 'Matricule'}
+            {showMatricule ? '✓ Mat.' : 'Mat.'}
           </button>
 
           <button
             type="button"
             onClick={() => setPageOrientation((o) => (o === 'landscape' ? 'portrait' : 'landscape'))}
             style={{
-              padding: '6px 10px',
-              fontSize: '0.8rem',
+              padding: '5px 8px',
+              fontSize: '0.76rem',
               fontWeight: 600,
-              borderRadius: '7px',
+              borderRadius: '6px',
               border: '1px solid #cbd5e1',
               background: '#ffffff',
               color: '#334155',
@@ -535,18 +668,18 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
         </div>
 
         {/* Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <button
             type="button"
             onClick={handleExportExcel}
             style={{
-              padding: '8px 14px',
-              borderRadius: '8px',
+              padding: '6px 11px',
+              borderRadius: '7px',
               border: '1px solid #10b981',
               background: '#ecfdf5',
               color: '#047857',
               fontWeight: 700,
-              fontSize: '0.85rem',
+              fontSize: '0.8rem',
               cursor: 'pointer',
             }}
           >
@@ -556,34 +689,34 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
             type="button"
             onClick={() => window.print()}
             style={{
-              padding: '8px 16px',
-              borderRadius: '8px',
+              padding: '6px 13px',
+              borderRadius: '7px',
               border: 'none',
               background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
               color: '#ffffff',
               fontWeight: 700,
-              fontSize: '0.85rem',
+              fontSize: '0.8rem',
               cursor: 'pointer',
               boxShadow: '0 2px 6px rgba(37, 99, 235, 0.3)',
             }}
           >
-            🖨️ Imprimer / PDF
+            🖨️ {useArabic ? 'طباعة' : 'Imprimer'}
           </button>
           <button
             type="button"
             onClick={onClose}
             style={{
-              padding: '8px 14px',
-              borderRadius: '8px',
+              padding: '6px 10px',
+              borderRadius: '7px',
               border: '1px solid #cbd5e1',
               background: '#ffffff',
               color: '#334155',
               fontWeight: 600,
-              fontSize: '0.85rem',
+              fontSize: '0.8rem',
               cursor: 'pointer',
             }}
           >
-            ✕ Fermer
+            ✕ {useArabic ? 'إغلاق' : 'Fermer'}
           </button>
         </div>
       </div>
@@ -591,15 +724,17 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
       {/* Printable Document */}
       <div
         className="ranking-print-document"
-        dir={isAr ? 'rtl' : 'ltr'}
+        dir={useArabic ? 'rtl' : 'ltr'}
         style={{
-          maxWidth: pageOrientation === 'landscape' ? '1320px' : '900px',
+          width: '100%',
+          maxWidth: pageOrientation === 'landscape' ? '100%' : '900px',
           margin: '0 auto',
           background: '#ffffff',
-          padding: '24px 28px',
-          borderRadius: '12px',
+          padding: '14px 16px',
+          borderRadius: '10px',
           border: '1px solid #e2e8f0',
           boxShadow: '0 4px 16px rgba(0, 0, 0, 0.06)',
+          boxSizing: 'border-box',
         }}
       >
         {/* School Header */}
@@ -608,18 +743,18 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            borderBottom: '2.5px solid #1e3a8a',
-            paddingBottom: '12px',
-            marginBottom: '14px',
-            gap: '16px',
+            borderBottom: '2px solid #1e3a8a',
+            paddingBottom: '8px',
+            marginBottom: '10px',
+            gap: '12px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             {schoolInfo?.logo_url ? (
               <img
                 src={schoolInfo.logo_url}
                 alt="Logo"
-                style={{ width: '64px', height: '64px', objectFit: 'contain', borderRadius: '8px' }}
+                style={{ width: '48px', height: '48px', objectFit: 'contain', borderRadius: '6px' }}
                 onError={(e) => {
                   (e.currentTarget as HTMLImageElement).src = '/logo-coran.jpg';
                 }}
@@ -627,36 +762,39 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
             ) : (
               <div
                 style={{
-                  width: '64px',
-                  height: '64px',
+                  width: '48px',
+                  height: '48px',
                   background: '#eff6ff',
-                  borderRadius: '8px',
+                  borderRadius: '6px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '1.6rem',
+                  fontSize: '1.3rem',
                 }}
               >
                 🏫
               </div>
             )}
             <div>
-              <h1 style={{ margin: '0 0 3px 0', fontSize: '1.15rem', fontWeight: 900, color: '#0f172a', textTransform: 'uppercase' }}>
-                {schoolInfo?.school_name || schoolInfo?.name || 'ÉTABLISSEMENT SCOLAIRE'}
+              <h1 style={{ margin: '0 0 2px 0', fontSize: '1rem', fontWeight: 900, color: '#0f172a', textTransform: 'uppercase' }}>
+                {useArabic
+                  ? (schoolInfo?.school_name_ar || schoolInfo?.school_name || schoolInfo?.name || 'المؤسسة التعليمية')
+                  : (schoolInfo?.school_name || schoolInfo?.name || 'ÉTABLISSEMENT SCOLAIRE')}
               </h1>
-              <div style={{ fontSize: '0.8rem', color: '#475569' }}>
+              <div style={{ fontSize: '0.74rem', color: '#475569' }}>
                 {schoolInfo?.address ? `${schoolInfo.address}` : ''}
-                {schoolInfo?.phone ? ` • Tél : ${schoolInfo.phone}` : ''}
+                {schoolInfo?.phone ? ` • ${useArabic ? 'الهاتف' : 'Tél'} : ${formatPlainNum(schoolInfo.phone)}` : ''}
               </div>
             </div>
           </div>
 
-          <div style={{ textAlign: isAr ? 'left' : 'right' }}>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>
-              Année Scolaire : {schoolInfo?.academic_year || `${new Date().getFullYear()} - ${new Date().getFullYear() + 1}`}
+          <div style={{ textAlign: useArabic ? 'left' : 'right' }}>
+            <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#475569' }}>
+              {useArabic ? 'السنة الدراسية :' : 'Année Scolaire :'}{' '}
+              {formatPlainNum(schoolInfo?.academic_year || `${new Date().getFullYear()} - ${new Date().getFullYear() + 1}`)}
             </div>
-            <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '2px' }}>
-              Édité le {new Date().toLocaleDateString('fr-FR')}
+            <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
+              {useArabic ? 'بتاريخ :' : 'Édité le'} {formatPlainNum(new Date().toLocaleDateString('fr-FR'))}
             </div>
           </div>
         </div>
@@ -665,85 +803,104 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
         <div
           style={{
             background: '#eff6ff',
-            border: '1.5px solid #93c5fd',
-            borderRadius: '8px',
-            padding: '10px 16px',
-            marginBottom: '14px',
+            border: '1px solid #93c5fd',
+            borderRadius: '6px',
+            padding: '7px 12px',
+            marginBottom: '10px',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
-            gap: '10px',
+            gap: '8px',
           }}
         >
           <div>
-            <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#1e3a8a', textTransform: 'uppercase' }}>
-              LISTE DES ÉLÈVES PAR ORDRE DE RANG & POINTS PAR MATIÈRE
+            <div style={{ fontSize: '0.92rem', fontWeight: 900, color: '#1e3a8a', textTransform: 'uppercase' }}>
+              {useArabic
+                ? 'كشف ترتيب التلاميذ حسب المعدل والنقاط في كل مادة'
+                : 'LISTE DES ÉLÈVES PAR ORDRE DE RANG & POINTS PAR MATIÈRE'}
             </div>
-            <div style={{ fontSize: '0.86rem', color: '#1d4ed8', fontWeight: 700, marginTop: '2px' }}>
-              Classe : {classData?.name || '-'} • Période : {period}
+            <div style={{ fontSize: '0.8rem', color: '#1d4ed8', fontWeight: 700, marginTop: '1px' }}>
+              {useArabic ? 'القسم :' : 'Classe :'} {classData?.name || '-'} • {useArabic ? 'الفترة :' : 'Période :'} {useArabic ? getArabicPeriodName(period) : period}
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '0.8rem', color: '#1e293b' }}>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', fontSize: '0.74rem', color: '#1e293b' }}>
             <span>
-              Effectif : <strong>{classSummary.totalStudents}</strong>
+              {useArabic ? 'العدد :' : 'Effectif :'} <strong>{formatPlainNum(classSummary.totalStudents)}</strong>
             </span>
             <span>
-              Moy. Classe : <strong>{classSummary.gradedCount > 0 ? formatNum(classSummary.avgClass) : '-'} / 20</strong>
+              {useArabic ? 'معدل القسم :' : 'Moy. Classe :'}{' '}
+              <strong>{classSummary.gradedCount > 0 ? formatNum(classSummary.avgClass) : '-'} / {formatPlainNum(20)}</strong>
             </span>
             <span>
-              Plus forte : <strong style={{ color: '#047857' }}>{classSummary.gradedCount > 0 ? formatNum(classSummary.maxAvg) : '-'}</strong>
+              {useArabic ? 'أعلى معدل :' : 'Max :'}{' '}
+              <strong style={{ color: '#047857' }}>{classSummary.gradedCount > 0 ? formatNum(classSummary.maxAvg) : '-'}</strong>
             </span>
             <span>
-              Plus faible : <strong style={{ color: '#dc2626' }}>{classSummary.gradedCount > 0 ? formatNum(classSummary.minAvg) : '-'}</strong>
+              {useArabic ? 'أدنى معدل :' : 'Min :'}{' '}
+              <strong style={{ color: '#dc2626' }}>{classSummary.gradedCount > 0 ? formatNum(classSummary.minAvg) : '-'}</strong>
             </span>
             <span>
-              Admis (≥ 10) : <strong>{classSummary.passingCount}/{classSummary.gradedCount} ({classSummary.passRate}%)</strong>
+              {useArabic ? 'الناجحون :' : 'Admis :'}{' '}
+              <strong>
+                {formatPlainNum(classSummary.passingCount)}/{formatPlainNum(classSummary.gradedCount)} ({formatPlainNum(classSummary.passRate)}%)
+              </strong>
             </span>
           </div>
         </div>
 
         {isLoadingGrades ? (
-          <div style={{ textAlign: 'center', padding: '48px 20px', color: '#64748b', fontWeight: 600 }}>
-            Chargement des notes et calcul des rangs en cours...
+          <div style={{ textAlign: 'center', padding: '40px 20px', color: '#64748b', fontWeight: 600 }}>
+            {useArabic ? 'جاري تحميل النقاط وحساب الترتيب...' : 'Chargement des notes et calcul des rangs en cours...'}
           </div>
         ) : rankedRows.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '48px 20px', color: '#64748b' }}>
-            Aucun élève trouvé dans cette classe.
+          <div style={{ textAlign: 'center', padding: '40px 20px', color: '#64748b' }}>
+            {useArabic ? 'لا يوجد تلاميذ في هذا القسم.' : 'Aucun élève trouvé dans cette classe.'}
           </div>
         ) : (
-          <div className="ranking-table-wrapper" style={{ overflowX: 'auto' }}>
+          <div
+            className="ranking-table-wrapper"
+            style={{
+              width: '100%',
+              overflow: 'hidden',
+              zoom: computedZoom,
+            }}
+          >
             <table
               className="ranking-table"
               style={{
                 width: '100%',
+                tableLayout: 'fixed',
                 borderCollapse: 'collapse',
-                fontSize: subjects.length >= 12 ? '0.69rem' : '0.76rem',
+                fontSize: screenFontSize,
                 border: '1.5px solid #94a3b8',
               }}
             >
+              <colgroup>
+                <col style={{ width: `${fixedRankPct}%` }} />
+                {showMatricule && <col style={{ width: `${fixedMatPct}%` }} />}
+                <col style={{ width: `${fixedNamePct}%` }} />
+                {subjects.map((subj) => (
+                  <col key={subj} style={{ width: `${perSubjectPct}%` }} />
+                ))}
+                <col style={{ width: `${fixedTotalPct}%` }} />
+                <col style={{ width: `${fixedAvgPct}%` }} />
+                <col style={{ width: `${fixedMentionPct}%` }} />
+              </colgroup>
+
               <thead>
                 <tr style={{ background: '#1e3a8a', color: '#ffffff' }}>
-                  <th style={{ padding: '6px 4px', border: '1px solid #cbd5e1', textAlign: 'center', width: '40px', whiteSpace: 'nowrap' }}>
-                    Rang
+                  <th style={{ padding: '4px 2px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 800 }}>
+                    {useArabic ? 'الرتبة' : 'Rang'}
                   </th>
                   {showMatricule && (
-                    <th style={{ padding: '6px 4px', border: '1px solid #cbd5e1', textAlign: 'center', width: '68px', whiteSpace: 'nowrap' }}>
-                      Matricule
+                    <th style={{ padding: '4px 2px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 800 }}>
+                      {useArabic ? 'الرقم' : 'Mat.'}
                     </th>
                   )}
-                  <th style={{ padding: '6px 5px', border: '1px solid #cbd5e1', textAlign: isAr ? 'right' : 'left', minWidth: '125px' }}>
-                    Nom &amp; Prénom(s)
-                  </th>
-                  <th style={{ padding: '6px 4px', border: '1px solid #cbd5e1', textAlign: 'center', width: '56px', background: '#0f172a', whiteSpace: 'nowrap' }}>
-                    Moy. /20
-                  </th>
-                  <th style={{ padding: '6px 4px', border: '1px solid #cbd5e1', textAlign: 'center', width: '54px', background: '#1e40af', whiteSpace: 'nowrap' }}>
-                    Total Pts
-                  </th>
-                  <th style={{ padding: '6px 4px', border: '1px solid #cbd5e1', textAlign: 'center', width: '68px', background: '#172554', whiteSpace: 'nowrap' }}>
-                    Mention
+                  <th style={{ padding: '4px 4px', border: '1px solid #cbd5e1', textAlign: useArabic ? 'right' : 'left', fontWeight: 800 }}>
+                    {useArabic ? 'الاسم واللقب' : 'Nom & Prénom(s)'}
                   </th>
 
                   {subjects.map((subj) => {
@@ -751,21 +908,35 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
                     return (
                       <th
                         key={subj}
-                        title={`${subj} (Coefficient ${coef})`}
+                        title={`${subj} (Coef. ${coef})`}
                         style={{
-                          padding: '5px 2px',
+                          padding: '3px 1px',
                           border: '1px solid #cbd5e1',
                           textAlign: 'center',
-                          lineHeight: 1.15,
+                          lineHeight: 1.1,
                           whiteSpace: 'normal',
                           wordBreak: 'break-word',
                         }}
                       >
-                        <div style={{ fontWeight: 800, fontSize: subjects.length >= 12 ? '0.66rem' : '0.72rem' }}>{shortSubjectLabel(subj)}</div>
-                        <div style={{ fontSize: '0.62rem', fontWeight: 500, opacity: 0.9 }}>Coef.{coef}</div>
+                        <div style={{ fontWeight: 800, fontSize: subCount >= 14 ? '0.88em' : '0.95em' }}>
+                          {shortSubjectLabel(subj)}
+                        </div>
+                        <div style={{ fontSize: '0.78em', fontWeight: 500, opacity: 0.9 }}>
+                          {useArabic ? `م.${formatPlainNum(coef)}` : `x${coef}`}
+                        </div>
                       </th>
                     );
                   })}
+
+                  <th style={{ padding: '4px 2px', border: '1px solid #cbd5e1', textAlign: 'center', background: '#1e40af', fontWeight: 800 }}>
+                    {useArabic ? 'المجموع' : 'Total'}
+                  </th>
+                  <th style={{ padding: '4px 2px', border: '1px solid #cbd5e1', textAlign: 'center', background: '#0f172a', fontWeight: 800 }}>
+                    {useArabic ? 'المعدل' : 'Moy.'}
+                  </th>
+                  <th style={{ padding: '4px 2px', border: '1px solid #cbd5e1', textAlign: 'center', background: '#172554', fontWeight: 800 }}>
+                    {useArabic ? 'التقدير' : 'Mention'}
+                  </th>
                 </tr>
               </thead>
 
@@ -773,18 +944,19 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
                 {rankedRows.map((row, idx) => {
                   const st = row.student;
                   const isPassing = (row.generalAverage ?? 0) >= 10;
-                  const fullName = `${(st.first_name || '').toUpperCase()} ${(st.last_name || '').toUpperCase()}`.trim();
+                  const fullName = useArabic && (st.first_name_ar || st.last_name_ar)
+                    ? `${st.first_name_ar || ''} ${st.last_name_ar || ''}`.trim()
+                    : `${(st.first_name || '').toUpperCase()} ${(st.last_name || '').toUpperCase()}`.trim();
                   const rowBg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
 
                   return (
                     <tr key={st.id} style={{ background: rowBg }}>
                       <td
                         style={{
-                          padding: '4px 3px',
+                          padding: '3px 1px',
                           border: '1px solid #cbd5e1',
                           textAlign: 'center',
                           fontWeight: 800,
-                          whiteSpace: 'nowrap',
                           color: row.rank === 1 ? '#b45309' : row.rank === 2 ? '#334155' : row.rank === 3 ? '#9a3412' : '#0f172a',
                           background: row.rank === 1 ? '#fef3c7' : row.rank === 2 ? '#f1f5f9' : row.rank === 3 ? '#ffedd5' : undefined,
                         }}
@@ -793,52 +965,30 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
                       </td>
 
                       {showMatricule && (
-                        <td style={{ padding: '4px 4px', border: '1px solid #cbd5e1', fontFamily: 'monospace', fontSize: '0.7rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
-                          {st.matricule || '-'}
+                        <td style={{ padding: '3px 2px', border: '1px solid #cbd5e1', fontFamily: 'monospace', fontSize: '0.88em', textAlign: 'center' }}>
+                          {formatPlainNum(st.matricule || '-')}
                         </td>
                       )}
 
-                      <td style={{ padding: '4px 5px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
-                        {fullName}
-                      </td>
-
                       <td
                         style={{
-                          padding: '4px 3px',
+                          padding: '3px 4px',
                           border: '1px solid #cbd5e1',
-                          textAlign: 'center',
-                          fontWeight: 900,
-                          whiteSpace: 'nowrap',
-                          background: row.hasGrades ? (isPassing ? '#ecfdf5' : '#fef2f2') : '#f8fafc',
-                          color: row.hasGrades ? (isPassing ? '#047857' : '#dc2626') : '#94a3b8',
-                        }}
-                      >
-                        {row.hasGrades && row.generalAverage !== null ? formatNum(row.generalAverage, 2) : '-'}
-                      </td>
-
-                      <td
-                        style={{
-                          padding: '4px 3px',
-                          border: '1px solid #cbd5e1',
-                          textAlign: 'center',
                           fontWeight: 700,
-                          background: '#eff6ff',
-                          color: '#1e3a8a',
-                          whiteSpace: 'nowrap',
+                          color: '#0f172a',
+                          whiteSpace: 'normal',
+                          wordBreak: 'break-word',
+                          lineHeight: 1.15,
                         }}
                       >
-                        {row.hasGrades ? formatNum(row.totalWeightedScore, 2) : '-'}
-                      </td>
-
-                      <td style={{ padding: '4px 3px', border: '1px solid #cbd5e1', textAlign: 'center', fontSize: '0.68rem', fontWeight: 700, whiteSpace: 'nowrap', color: row.hasGrades ? (isPassing ? '#065f46' : '#991b1b') : '#64748b' }}>
-                        {getMention(row.generalAverage)}
+                        {fullName}
                       </td>
 
                       {subjects.map((subj) => {
                         const d = row.subjectDetails[subj];
                         if (!d) {
                           return (
-                            <td key={subj} style={{ padding: '4px 2px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#94a3b8' }}>
+                            <td key={subj} style={{ padding: '3px 1px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#94a3b8' }}>
                               -
                             </td>
                           );
@@ -849,21 +999,20 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
                           <td
                             key={subj}
                             style={{
-                              padding: '3px 2px',
+                              padding: '2px 1px',
                               border: '1px solid #cbd5e1',
                               textAlign: 'center',
-                              lineHeight: 1.15,
-                              whiteSpace: 'nowrap',
+                              lineHeight: 1.1,
                             }}
                           >
                             {displayMode === 'notes' && (
                               <span style={{ fontWeight: 700, color: isSubjLow ? '#b91c1c' : '#0f172a' }}>
-                                {formatNum(d.avg, 2)}
+                                {formatNum(d.avg, 1)}
                               </span>
                             )}
                             {displayMode === 'points' && (
                               <span style={{ fontWeight: 700, color: isSubjLow ? '#b91c1c' : '#0f172a' }}>
-                                {formatNum(d.points20, 2)}
+                                {formatNum(d.points20, 1)}
                               </span>
                             )}
                             {displayMode === 'both' && (
@@ -872,7 +1021,7 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
                                   {formatNum(d.points20, 1)}
                                 </div>
                                 {d.coef !== 1 && (
-                                  <div style={{ fontSize: '0.62rem', color: '#64748b' }}>
+                                  <div style={{ fontSize: '0.8em', color: '#64748b' }}>
                                     ({formatNum(d.avg, 1)})
                                   </div>
                                 )}
@@ -881,6 +1030,45 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
                           </td>
                         );
                       })}
+
+                      <td
+                        style={{
+                          padding: '3px 2px',
+                          border: '1px solid #cbd5e1',
+                          textAlign: 'center',
+                          fontWeight: 800,
+                          background: '#eff6ff',
+                          color: '#1e3a8a',
+                        }}
+                      >
+                        {row.hasGrades ? formatNum(row.totalWeightedScore, 1) : '-'}
+                      </td>
+
+                      <td
+                        style={{
+                          padding: '3px 2px',
+                          border: '1px solid #cbd5e1',
+                          textAlign: 'center',
+                          fontWeight: 900,
+                          background: row.hasGrades ? (isPassing ? '#ecfdf5' : '#fef2f2') : '#f8fafc',
+                          color: row.hasGrades ? (isPassing ? '#047857' : '#dc2626') : '#94a3b8',
+                        }}
+                      >
+                        {row.hasGrades && row.generalAverage !== null ? formatNum(row.generalAverage, 2) : '-'}
+                      </td>
+
+                      <td
+                        style={{
+                          padding: '3px 2px',
+                          border: '1px solid #cbd5e1',
+                          textAlign: 'center',
+                          fontSize: '0.88em',
+                          fontWeight: 700,
+                          color: row.hasGrades ? (isPassing ? '#065f46' : '#991b1b') : '#64748b',
+                        }}
+                      >
+                        {getMention(row.generalAverage)}
+                      </td>
                     </tr>
                   );
                 })}
@@ -888,30 +1076,27 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
 
               <tfoot>
                 <tr style={{ background: '#f1f5f9', borderTop: '2px solid #64748b', fontWeight: 800 }}>
-                  <td colSpan={showMatricule ? 3 : 2} style={{ padding: '5px 6px', border: '1px solid #cbd5e1', textAlign: 'right', textTransform: 'uppercase' }}>
-                    Moyenne de la classe :
-                  </td>
-                  <td style={{ padding: '5px 3px', border: '1px solid #cbd5e1', textAlign: 'center', background: '#dbeafe', color: '#1e3a8a', fontSize: '0.82rem' }}>
-                    {classSummary.gradedCount > 0 ? formatNum(classSummary.avgClass, 2) : '-'}
-                  </td>
-                  <td style={{ padding: '5px 3px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#1e3a8a' }}>
-                    -
-                  </td>
-                  <td style={{ padding: '5px 3px', border: '1px solid #cbd5e1', textAlign: 'center', fontSize: '0.68rem' }}>
-                    {classSummary.passRate}% admis
+                  <td colSpan={showMatricule ? 3 : 2} style={{ padding: '4px 5px', border: '1px solid #cbd5e1', textAlign: useArabic ? 'left' : 'right' }}>
+                    {useArabic ? 'معدل القسم :' : 'Moy. Classe :'}
                   </td>
                   {subjects.map((subj) => {
                     const sa = classSummary.subjectAverages[subj];
-                    const val =
-                      displayMode === 'notes'
-                        ? sa?.avgNote
-                        : sa?.avgPoints;
+                    const val = displayMode === 'notes' ? sa?.avgNote : sa?.avgPoints;
                     return (
-                      <td key={subj} style={{ padding: '5px 2px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#1e3a8a' }}>
+                      <td key={subj} style={{ padding: '4px 1px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#1e3a8a' }}>
                         {val !== null && val !== undefined ? formatNum(val, 1) : '-'}
                       </td>
                     );
                   })}
+                  <td style={{ padding: '4px 2px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#1e3a8a' }}>
+                    -
+                  </td>
+                  <td style={{ padding: '4px 2px', border: '1px solid #cbd5e1', textAlign: 'center', background: '#dbeafe', color: '#1e3a8a' }}>
+                    {classSummary.gradedCount > 0 ? formatNum(classSummary.avgClass, 2) : '-'}
+                  </td>
+                  <td style={{ padding: '4px 2px', border: '1px solid #cbd5e1', textAlign: 'center', fontSize: '0.85em' }}>
+                    {formatPlainNum(classSummary.passRate)}%
+                  </td>
                 </tr>
               </tfoot>
             </table>
@@ -921,8 +1106,8 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
         {/* Legend & Signatures */}
         <div
           style={{
-            marginTop: '10px',
-            fontSize: '0.72rem',
+            marginTop: '8px',
+            fontSize: '0.7rem',
             color: '#64748b',
             display: 'flex',
             justifyContent: 'space-between',
@@ -931,41 +1116,47 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
           }}
         >
           <span>
-            {displayMode === 'both'
-              ? 'Note : Dans chaque matière, le chiffre en gras indique les points obtenus (Note × Coefficient) et celui entre parenthèses la note sur 20.'
-              : displayMode === 'points'
-              ? 'Note : Les valeurs par matière indiquent les points pondérés (Note × Coefficient).'
-              : 'Note : Les valeurs par matière indiquent la moyenne sur 20.'}
+            {useArabic
+              ? (displayMode === 'both'
+                  ? 'ملاحظة : الرقم البارز في كل مادة يمثل النقاط المحصل عليها (المعدل × المعامل) والرقم بين قوسين يمثل المعدل من ٢٠.'
+                  : displayMode === 'points'
+                  ? 'ملاحظة : الأرقام في المواد تمثل النقاط المرجحة (المعدل × المعامل).'
+                  : 'ملاحظة : الأرقام في المواد تمثل المعدل من ٢٠.')
+              : (displayMode === 'both'
+                  ? 'Note : Dans chaque matière, le chiffre en gras indique les points (Note × Coef.) et celui entre parenthèses la note sur 20.'
+                  : displayMode === 'points'
+                  ? 'Note : Les valeurs par matière indiquent les points pondérés (Note × Coefficient).'
+                  : 'Note : Les valeurs par matière indiquent la moyenne sur 20.')}
           </span>
           <span>
-            {subjects.length} matière(s) évaluée(s)
+            {formatPlainNum(subjects.length)} {useArabic ? 'مادة مقيمة' : 'matière(s)'}
           </span>
         </div>
 
         <div
           style={{
-            marginTop: '28px',
+            marginTop: '20px',
             display: 'flex',
             justifyContent: 'space-between',
-            paddingTop: '14px',
+            paddingTop: '10px',
             borderTop: '1px solid #cbd5e1',
           }}
         >
-          <div style={{ textAlign: 'center', width: '220px' }}>
-            <div style={{ fontWeight: 700, fontSize: '0.86rem', marginBottom: '44px' }}>
-              Le Directeur des Études
+          <div style={{ textAlign: 'center', width: '200px' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.82rem', marginBottom: '36px' }}>
+              {useArabic ? 'مدير الدراسات' : 'Le Directeur des Études'}
             </div>
-            <div style={{ borderTop: '1px dashed #64748b', paddingTop: '4px', fontSize: '0.72rem', color: '#64748b' }}>
-              {schoolInfo?.studies_director_name || 'Signature'}
+            <div style={{ borderTop: '1px dashed #64748b', paddingTop: '4px', fontSize: '0.7rem', color: '#64748b' }}>
+              {schoolInfo?.studies_director_name || (useArabic ? 'التوقيع' : 'Signature')}
             </div>
           </div>
 
-          <div style={{ textAlign: 'center', width: '220px' }}>
-            <div style={{ fontWeight: 700, fontSize: '0.86rem', marginBottom: '44px' }}>
-              Le Chef d&apos;Établissement
+          <div style={{ textAlign: 'center', width: '200px' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.82rem', marginBottom: '36px' }}>
+              {useArabic ? 'مدير المؤسسة' : "Le Chef d'Établissement"}
             </div>
-            <div style={{ borderTop: '1px dashed #64748b', paddingTop: '4px', fontSize: '0.72rem', color: '#64748b' }}>
-              {schoolInfo?.principal_name || schoolInfo?.director_name || 'Signature & Cachet'}
+            <div style={{ borderTop: '1px dashed #64748b', paddingTop: '4px', fontSize: '0.7rem', color: '#64748b' }}>
+              {schoolInfo?.principal_name || schoolInfo?.director_name || (useArabic ? 'التوقيع والختم' : 'Signature & Cachet')}
             </div>
           </div>
         </div>
@@ -975,4 +1166,3 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
 
   return createPortal(modalContent, document.body);
 };
-
