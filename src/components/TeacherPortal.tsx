@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BulletinPreview } from './BulletinPreview';
+import { ClassRankingPrintPreview } from './ClassRankingPrintPreview';
 import { supabase } from '../lib/supabase';
 import { useTranslation } from 'react-i18next';
 import { sortClassesList } from '../utils/classSort';
@@ -46,6 +47,8 @@ export default function TeacherPortal({ session, onLogout }: { session: any, onL
   const [previewClassId, setPreviewClassId] = useState<string | null>(null);
   const [previewPeriod, setPreviewPeriod] = useState<string>('');
   const [previewStudentId, setPreviewStudentId] = useState<string | null>(null);
+  const [rankingClassId, setRankingClassId] = useState<string | null>(null);
+  const [rankingPeriod, setRankingPeriod] = useState<string>('1er Trimestre');
   const [classSubjects, setClassSubjects] = useState<any[]>([]);
   const [selectedEvalClassId, setSelectedEvalClassId] = useState<string>('');
   const [isCreatingEval, setIsCreatingEval] = useState<boolean>(false);
@@ -846,8 +849,26 @@ export default function TeacherPortal({ session, onLogout }: { session: any, onL
 
                 {selectedClass ? (
                   <div style={{background: '#fff', border: '1px solid #d4d4d4', borderRadius: '4px', overflow: 'hidden', fontSize: '13px', fontFamily: 'Arial, sans-serif'}}>
-                    <div style={{padding: '16px', borderBottom: '1px solid #eee', background: '#f8f9fa'}}>
+                    <div style={{padding: '16px', borderBottom: '1px solid #eee', background: '#f8f9fa', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px'}}>
                       <h3 style={{margin: 0, fontSize: '1.1rem'}}>{t('teacher.students_list', "Liste des élèves")} - {classesData.find(c => c.id === selectedClass)?.name}</h3>
+                      {classesData.find(c => c.id === selectedClass)?.principal_teacher_id === session.id && (
+                        <div style={{display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center'}}>
+                          <span style={{fontSize: '0.82rem', fontWeight: 600, color: '#475569'}}>🏆 Classement & Rangs :</span>
+                          {['1er Trimestre', '2ème Trimestre', '3ème Trimestre'].map((p, idx) => (
+                            <button
+                              key={p}
+                              className="btn btn-outline"
+                              style={{padding: '4px 10px', fontSize: '0.8rem', borderColor: '#2563eb', color: '#2563eb', fontWeight: 600}}
+                              onClick={() => {
+                                setRankingClassId(selectedClass);
+                                setRankingPeriod(p);
+                              }}
+                            >
+                              T{idx + 1}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <div style={{overflowX: 'auto'}}>
                       <table style={{width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed'}}>
@@ -916,6 +937,16 @@ export default function TeacherPortal({ session, onLogout }: { session: any, onL
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px'}}>
               <h3 style={{margin: 0}}>Aperçu des Bulletins ({previewPeriod})</h3>
               <div style={{display: 'flex', gap: '12px', alignItems: 'center'}}>
+                <button
+                  className="btn btn-outline"
+                  style={{padding: '6px 14px', fontSize: '0.85rem', borderColor: '#2563eb', color: '#2563eb', fontWeight: 600}}
+                  onClick={() => {
+                    setRankingClassId(previewClassId);
+                    setRankingPeriod(previewPeriod);
+                  }}
+                >
+                  🏆 Liste par Rang & Points
+                </button>
                 <button 
                   className="btn btn-primary"
                   style={{padding: '6px 14px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '6px'}}
@@ -945,6 +976,25 @@ export default function TeacherPortal({ session, onLogout }: { session: any, onL
             </div>
           </div>
         </div>
+      )}
+
+      {/* Ranking Print Preview Modal */}
+      {rankingClassId && (
+        <ClassRankingPrintPreview
+          classData={classesData.find(c => c.id === rankingClassId)}
+          classes={classesData.filter(c => c.principal_teacher_id === session.id)}
+          students={studentsData.filter(s => s.class_id === rankingClassId)}
+          evaluations={evaluationsData.filter(e => e.class_id === rankingClassId && e.period === rankingPeriod && e.validation_status === 'approved')}
+          grades={gradesData}
+          period={rankingPeriod}
+          schoolInfo={settings}
+          classSubjects={classSubjects.filter(cs => cs.class_id === rankingClassId)}
+          onChangeSelection={(newClassId, newPeriod) => {
+            setRankingClassId(newClassId);
+            setRankingPeriod(newPeriod);
+          }}
+          onClose={() => setRankingClassId(null)}
+        />
       )}
 
       {/* PDF Modal */}

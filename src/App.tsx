@@ -9,6 +9,7 @@ import { SuperAdminAuth } from './components/SuperAdminAuth';
 import StudentPortal from './components/StudentPortal';
 import TeacherPortal from './components/TeacherPortal';
 import { BulletinPreview } from './components/BulletinPreview';
+import { ClassRankingPrintPreview } from './components/ClassRankingPrintPreview';
 import { ReceiptPreview } from './components/ReceiptPreview';
 import { SmallReceiptPreview } from './components/SmallReceiptPreview';
 import { TeacherReceiptPreview } from './components/TeacherReceiptPreview';
@@ -520,32 +521,39 @@ function App() {
   };
 
 
-  const loadBulletinData = async (classId: string, period: string, studentId: string | null = null) => {
+  const [isRankingGradesLoading, setIsRankingGradesLoading] = useState(false);
+
+  const loadBulletinData = async (classId: string, period: string, studentId: string | null = null, targetModal: string = 'bulletin_preview') => {
     setBulletinClassId(classId);
     setBulletinPeriod(period);
     setBulletinTargetStudentId(studentId);
-    setActiveModal('bulletin_preview');
-    const evals = evaluationsData.filter(e => e.class_id === classId && e.period === period && e.validation_status === 'approved');
-    const evalIds = evals.map(e => e.id);
-    if (evalIds.length > 0) {
-      let allGrades: any[] = [];
-      let page = 0;
-      const pageSize = 1000;
-      while (true) {
-        const { data, error } = await supabase
-          .from('grades')
-          .select('*')
-          .in('evaluation_id', evalIds)
-          .order('id', { ascending: true })
-          .range(page * pageSize, (page + 1) * pageSize - 1);
-        if (error || !data || data.length === 0) break;
-        allGrades = allGrades.concat(data);
-        if (data.length < pageSize) break;
-        page++;
+    setActiveModal(targetModal);
+    setIsRankingGradesLoading(true);
+    try {
+      const evals = evaluationsData.filter(e => e.class_id === classId && e.period === period && e.validation_status === 'approved');
+      const evalIds = evals.map(e => e.id);
+      if (evalIds.length > 0) {
+        let allGrades: any[] = [];
+        let page = 0;
+        const pageSize = 1000;
+        while (true) {
+          const { data, error } = await supabase
+            .from('grades')
+            .select('*')
+            .in('evaluation_id', evalIds)
+            .order('id', { ascending: true })
+            .range(page * pageSize, (page + 1) * pageSize - 1);
+          if (error || !data || data.length === 0) break;
+          allGrades = allGrades.concat(data);
+          if (data.length < pageSize) break;
+          page++;
+        }
+        setBulletinGrades(allGrades);
+      } else {
+        setBulletinGrades([]);
       }
-      setBulletinGrades(allGrades);
-    } else {
-      setBulletinGrades([]);
+    } finally {
+      setIsRankingGradesLoading(false);
     }
   };
 
@@ -4806,9 +4814,12 @@ function App() {
                 <td style={{ padding: '16px 0', fontWeight: 'bold' }}>-</td>
                 <td style={{ padding: '16px 0' }}><span className={`badge badge-warning`}>{t('admin.bulletins.status_pending', 'En attente')}</span></td>
                 <td style={{ padding: '16px 0', textAlign: 'right' }}>
-                  <button className="btn btn-outline" style={{ padding: '6px 12px', marginRight: '8px' }} onClick={() => { setActiveModal('global_grades'); setGlobalGradeClassId(row.id); setGlobalGradePeriod(activeBulletinPeriod); loadGlobalGrades(row.id, activeBulletinPeriod); }}><Icons.FileText /> {t('admin.bulletins.btn_global', 'Saisie Globale')}</button>
-                  <button className="btn btn-outline" style={{ padding: '6px 12px', marginRight: '8px' }} onClick={() => { setBulletinClassId(row.id); setActiveModal('coefficients'); }}><Icons.Settings /> Coefficients</button>
-                  <button className="btn btn-outline" style={{ padding: '6px 12px' }} onClick={() => loadBulletinData(row.id, activeBulletinPeriod)}><Icons.FileText /> {t('admin.bulletins.btn_export', 'Aperçu Bulletins')}</button>
+                  <div style={{ display: 'inline-flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    <button className="btn btn-outline" style={{ padding: '6px 12px' }} onClick={() => { setActiveModal('global_grades'); setGlobalGradeClassId(row.id); setGlobalGradePeriod(activeBulletinPeriod); loadGlobalGrades(row.id, activeBulletinPeriod); }}><Icons.FileText /> {t('admin.bulletins.btn_global', 'Saisie Globale')}</button>
+                    <button className="btn btn-outline" style={{ padding: '6px 12px' }} onClick={() => { setBulletinClassId(row.id); setActiveModal('coefficients'); }}><Icons.Settings /> Coefficients</button>
+                    <button className="btn btn-outline" style={{ padding: '6px 12px', borderColor: '#2563eb', color: '#2563eb', fontWeight: 600 }} onClick={() => loadBulletinData(row.id, activeBulletinPeriod, null, 'class_ranking_preview')}>🏆 Classement / Rangs</button>
+                    <button className="btn btn-outline" style={{ padding: '6px 12px' }} onClick={() => loadBulletinData(row.id, activeBulletinPeriod)}><Icons.FileText /> {t('admin.bulletins.btn_export', 'Aperçu Bulletins')}</button>
+                  </div>
                 </td>
               </tr>
             )) : (
@@ -7387,6 +7398,16 @@ function App() {
                 <option value="2ème Semestre">{t('admin.grades.filter_sem2', '2ème Semestre')}</option>
               </select>
               <input type="text" placeholder={t('admin.grades.filter_subject', 'Filtrer par matière...')} className="form-input search-input" value={selectedSubjectForGrades} onChange={e => setSelectedSubjectForGrades(e.target.value)} />
+              {selectedClassForGrades && selectedClassForGrades !== 'validations' && (
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  style={{ borderColor: '#2563eb', color: '#2563eb', fontWeight: 700, whiteSpace: 'nowrap' }}
+                  onClick={() => loadBulletinData(selectedClassForGrades, selectedPeriodForGrades, null, 'class_ranking_preview')}
+                >
+                  🏆 Liste par Rang & Points (Imprimable)
+                </button>
+              )}
             </div>
 
             {selectedClassForGrades ? (
@@ -8924,7 +8945,7 @@ function App() {
         </main>
 
         {/* Dynamic Modal Renderer */}
-        {activeModal && (
+        {activeModal && activeModal !== 'class_ranking_preview' && (
           <div className="modal-overlay">
             <div className="modal-content" style={['global_grades', 'bulletin_preview', 'receipt_preview', 'small_receipt_preview'].includes(activeModal) ? { maxWidth: '1600px', width: '98%' } : {}} onClick={(e) => e.stopPropagation()}>
               <div className="modal-header">
@@ -10758,7 +10779,10 @@ function App() {
                             </select>
                           </div>
                         </div>
-                        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+                          <button className="btn btn-outline" style={{ borderColor: '#2563eb', color: '#2563eb', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }} onClick={() => setActiveModal('class_ranking_preview')}>
+                            🏆 Liste par Rang & Points
+                          </button>
                           <button className="btn btn-outline" style={{ borderColor: '#d4af37', color: '#d4af37', display: 'flex', alignItems: 'center', gap: '8px' }} onClick={() => setShowHonorRollPanel(!showHonorRollPanel)}>
                             🏆 {showHonorRollPanel ? 'Masquer' : 'Afficher'} Tableau d'Honneur
                           </button>
@@ -12749,6 +12773,22 @@ function App() {
           average={selectedHonorStudent.average}
           mention={selectedHonorStudent.mention === 'Tableau d\'Honneur' ? '' : selectedHonorStudent.mention}
           onClose={() => setSelectedHonorStudent(null)}
+        />
+      )}
+
+      {activeModal === 'class_ranking_preview' && bulletinClassId && (
+        <ClassRankingPrintPreview
+          classData={classesData.find(c => c.id === bulletinClassId)}
+          classes={classesData}
+          students={studentsData.filter(s => s.class_id === bulletinClassId)}
+          evaluations={evaluationsData}
+          grades={bulletinGrades}
+          period={bulletinPeriod}
+          schoolInfo={effectiveSchoolInfo}
+          classSubjects={classSubjectsData}
+          isLoadingGrades={isRankingGradesLoading}
+          onChangeSelection={(newClassId, newPeriod) => loadBulletinData(newClassId, newPeriod, null, 'class_ranking_preview')}
+          onClose={closeModal}
         />
       )}
 
