@@ -32,6 +32,7 @@ import { schoolUsesAffectation, KADY_SCHOOL_ID } from './utils/schoolConfig';
 import { sortClassesList } from './utils/classSort';
 import { sortStudentsList } from './utils/studentSort';
 import { formatPhoneNumber } from './utils/formatPhone';
+import { formatLocalizedNum, formatLocalizedDate, localizeDigits } from './utils/arabicDigits';
 import { sanitizeText, sanitizeAmount, sanitizeFormData, sanitizeObject } from './lib/security';
 import {
   Skeleton,
@@ -901,12 +902,20 @@ function App() {
     document.documentElement.lang = newLang;
   };
 
+  const isAr = i18n.language.startsWith('ar');
+
   const formatNum = (num: number | string | undefined) => {
-    if (num === undefined || num === null) return '';
+    if (num === undefined || num === null || num === '') return '';
     const parsed = Number(num);
-    if (isNaN(parsed)) return String(num);
-    return new Intl.NumberFormat(i18n.language.startsWith('ar') ? 'ar-EG' : 'fr-FR', { useGrouping: true }).format(parsed);
+    if (isNaN(parsed)) return localizeDigits(num, isAr);
+    return formatLocalizedNum(parsed, isAr, { useGrouping: true });
   };
+
+  const formatDate = (dateVal: string | Date | null | undefined, options?: Intl.DateTimeFormatOptions) => {
+    return formatLocalizedDate(dateVal, isAr, options);
+  };
+
+  const fmtDigits = (val: unknown) => localizeDigits(val, isAr);
 
   const isStudentExempt = (s: any): boolean => {
     if (!s) return false;
@@ -3570,7 +3579,7 @@ function App() {
               <h3 style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Total Scolarité</h3>
               <p className="stat-value" style={{ color: '#2563eb' }}>{formatNum(scolariteTotalEncaisse)} F</p>
               <small style={{ color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
-                Taux : <strong>{scolariteTauxRecouvrement}%</strong>
+                Taux : <strong>{formatNum(scolariteTauxRecouvrement)}%</strong>
               </small>
             </div>
           </div>
@@ -3581,7 +3590,7 @@ function App() {
               <h3 style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Total Annexe</h3>
               <p className="stat-value" style={{ color: '#10b981' }}>{formatNum(annexesTotalEncaisse)} F</p>
               <small style={{ color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
-                Taux : <strong>{annexesTauxRecouvrement}%</strong>
+                Taux : <strong>{formatNum(annexesTauxRecouvrement)}%</strong>
               </small>
             </div>
           </div>
@@ -3647,7 +3656,7 @@ function App() {
             <div style={{ marginBottom: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '4px', fontWeight: 600 }}>
                 <span style={{ color: 'var(--text-secondary)' }}>Recouvrement Scolarité</span>
-                <span style={{ color: '#2563eb' }}>{scolariteTauxRecouvrement}%</span>
+                <span style={{ color: '#2563eb' }}>{formatNum(scolariteTauxRecouvrement)}%</span>
               </div>
               <div style={{ width: '100%', height: '8px', background: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
                 <div style={{ width: `${scolariteTauxRecouvrement}%`, height: '100%', background: 'linear-gradient(90deg, #3b82f6 0%, #2563eb 100%)', borderRadius: '4px', transition: 'width 0.4s ease' }}></div>
@@ -3690,7 +3699,7 @@ function App() {
             <div style={{ marginBottom: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '4px', fontWeight: 600 }}>
                 <span style={{ color: 'var(--text-secondary)' }}>Recouvrement Annexe</span>
-                <span style={{ color: '#059669' }}>{annexesTauxRecouvrement}%</span>
+                <span style={{ color: '#059669' }}>{formatNum(annexesTauxRecouvrement)}%</span>
               </div>
               <div style={{ width: '100%', height: '8px', background: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
                 <div style={{ width: `${annexesTauxRecouvrement}%`, height: '100%', background: 'linear-gradient(90deg, #34d399 0%, #10b981 100%)', borderRadius: '4px', transition: 'width 0.4s ease' }}></div>
@@ -3762,7 +3771,7 @@ function App() {
                   <div className="activity-content">
                     <h4>{exp.category} - {formatNum(exp.amount)} F CFA</h4>
                     <p>{exp.description || 'Sortie de caisse'}</p>
-                    <span className="activity-time">{new Date(exp.payment_date).toLocaleDateString(i18n.language === 'ar' ? 'ar-EG' : 'fr-FR')}</span>
+                    <span className="activity-time">{formatDate(exp.payment_date)}</span>
                   </div>
                 </div>
               )) : (
@@ -3784,7 +3793,7 @@ function App() {
                   <div className="activity-content">
                     <h4>{ev.name} - {ev.subject}</h4>
                     <p>{t('dashboard.class_label', 'Classe : {{name}} | {{period}}', { name: ev.classes?.name, period: ev.period })}</p>
-                    <span className="activity-time">{t('dashboard.scheduled_on', 'Prévue le {{date}}', { date: new Date(ev.date).toLocaleDateString(i18n.language === 'ar' ? 'ar-EG' : 'fr-FR') })}</span>
+                    <span className="activity-time">{t('dashboard.scheduled_on', 'Prévue le {{date}}', { date: formatDate(ev.date) })}</span>
                   </div>
                 </div>
               )) : (
@@ -4071,9 +4080,9 @@ function App() {
                   </div>
                 )}
                 <div style={{ fontSize: '0.85rem', color: '#334155', display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>
-                  {settingsData?.academic_year && <span>Année Scolaire : <strong>{settingsData.academic_year}</strong></span>}
-                  <span>Date d'édition : <strong>{new Date().toLocaleDateString('fr-FR')}</strong></span>
-                  <span>Effectif : <strong>{filteredStudents.length} élèves</strong></span>
+                  {settingsData?.academic_year && <span>Année Scolaire : <strong>{fmtDigits(settingsData.academic_year)}</strong></span>}
+                  <span>Date d'édition : <strong>{formatDate(new Date())}</strong></span>
+                  <span>Effectif : <strong>{formatNum(filteredStudents.length)} élèves</strong></span>
                 </div>
               </div>
               <div style={{ width: '75px', height: '75px', flexShrink: 0 }}></div>
@@ -4247,7 +4256,7 @@ function App() {
               <tbody>
                 {filteredStudents.length > 0 ? filteredStudents.map((row, i) => (
                   <tr key={i} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                    <td style={{ padding: '14px 10px', fontFamily: 'monospace', color: 'var(--primary-color)', whiteSpace: 'nowrap' }}>{row.matricule}</td>
+                    <td style={{ padding: '14px 10px', fontFamily: 'monospace', color: 'var(--primary-color)', whiteSpace: 'nowrap' }}>{fmtDigits(row.matricule)}</td>
                     <td style={{ padding: '14px 10px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         {row.photo_url ? (
@@ -4575,7 +4584,7 @@ function App() {
           <tbody>
             {evaluationsData && evaluationsData.length > 0 ? evaluationsData.map((row, i) => (
               <tr key={i} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td style={{ padding: '16px 0', fontWeight: 600 }}>{new Date(row.date).toLocaleDateString(i18n.language.startsWith('ar') ? 'ar-EG' : 'fr-FR')}</td>
+                <td style={{ padding: '16px 0', fontWeight: 600 }}>{formatDate(row.date)}</td>
                 <td style={{ padding: '16px 0' }}>{row.subject}</td>
                 <td style={{ padding: '16px 0', color: 'var(--text-secondary)' }}>{row.classes?.name || 'N/A'}</td>
                 <td style={{ padding: '16px 0' }}>{row.teachers?.first_name} {row.teachers?.last_name}</td>
@@ -5228,7 +5237,7 @@ function App() {
                       <option value="all">Tous les mois</option>
                       {availableMonths.map((m: any) => {
                         const [y, mo] = m.split('-');
-                        const monthName = new Date(parseInt(y), parseInt(mo) - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+                        const monthName = formatDate(new Date(parseInt(y), parseInt(mo) - 1, 1), { month: 'long', year: 'numeric' });
                         return (
                           <option key={m} value={m}>
                             {monthName.charAt(0).toUpperCase() + monthName.slice(1)}
@@ -5287,7 +5296,7 @@ function App() {
                   <span>{getExpenseCategoryMeta(selectedExpenseCategory).icon}</span>
                   <span>{selectedExpenseCategory === 'all' ? 'Historique des Dépenses' : `Dépenses : ${getExpenseCategoryMeta(selectedExpenseCategory).label}`}</span>
                   <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', marginLeft: '6px' }}>
-                    ({filteredExpenses.length} résultat{filteredExpenses.length > 1 ? 's' : ''})
+                    ({formatNum(filteredExpenses.length)} résultat{filteredExpenses.length > 1 ? 's' : ''})
                   </span>
                 </h3>
 
@@ -5326,7 +5335,7 @@ function App() {
                         return (
                           <tr key={expense.id}>
                             <td style={{ fontWeight: 500, fontSize: '0.88rem', whiteSpace: 'nowrap' }}>
-                              {new Date(expense.payment_date).toLocaleDateString('fr-FR')}
+                              {formatDate(expense.payment_date)}
                             </td>
                             <td>
                               <span style={{
@@ -5462,7 +5471,7 @@ function App() {
                   <tbody>
                     {loansData && loansData.length > 0 ? loansData.map((loan: any) => (
                       <tr key={loan.id}>
-                        <td>{new Date(loan.loan_date).toLocaleDateString('fr-FR')}</td>
+                        <td>{formatDate(loan.loan_date)}</td>
                         <td style={{ fontWeight: 'bold' }}>{loan.lender_name}</td>
                         <td>{loan.borrower_name || <span style={{ color: '#9ca3af', fontStyle: 'italic' }}>Établissement</span>}</td>
                         <td style={{ fontWeight: 'bold', color: '#10b981' }}>+{formatNum(loan.amount)} F</td>
@@ -5472,7 +5481,7 @@ function App() {
                           </span>
                         </td>
                         <td>
-                          {loan.due_date ? new Date(loan.due_date).toLocaleDateString('fr-FR') : '-'}
+                          {loan.due_date ? formatDate(loan.due_date) : '-'}
                         </td>
                         <td>
                           <span className={`badge ${loan.status === 'Actif' ? 'badge-primary' : 'badge-success'}`}>{loan.status}</span>
@@ -5606,7 +5615,7 @@ function App() {
                   {staff.hire_date && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', color: '#64748b' }}>
                       <span>📅 Embauche :</span>
-                      <span>{new Date(staff.hire_date).toLocaleDateString('fr-FR')}</span>
+                      <span>{formatDate(staff.hire_date)}</span>
                     </div>
                   )}
                 </div>
@@ -6562,8 +6571,8 @@ function App() {
                       </div>
                     )}
                     <div style={{ fontSize: '0.85rem', color: '#334155', display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>
-                      {settingsData?.academic_year && <span>Année Scolaire : <strong>{settingsData.academic_year}</strong></span>}
-                      <span>Date d'édition : <strong>{new Date().toLocaleDateString('fr-FR')}</strong></span>
+                      {settingsData?.academic_year && <span>Année Scolaire : <strong>{fmtDigits(settingsData.academic_year)}</strong></span>}
+                      <span>Date d'édition : <strong>{formatDate(new Date())}</strong></span>
                     </div>
                   </div>
                   <div style={{ width: '75px', height: '75px', flexShrink: 0 }}></div>
@@ -6708,8 +6717,8 @@ function App() {
                       </div>
                     )}
                     <div style={{ fontSize: '0.85rem', color: '#334155', display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>
-                      {settingsData?.academic_year && <span>Année Scolaire : <strong>{settingsData.academic_year}</strong></span>}
-                      <span>Date d'édition : <strong>{new Date().toLocaleDateString('fr-FR')}</strong></span>
+                      {settingsData?.academic_year && <span>Année Scolaire : <strong>{fmtDigits(settingsData.academic_year)}</strong></span>}
+                      <span>Date d'édition : <strong>{formatDate(new Date())}</strong></span>
                       {financeClassFilter !== 'all' && <span>Classe : <strong>{classesData.find(c => c.id === financeClassFilter)?.name}</strong></span>}
                       {financeStatusFilter !== 'all' && <span>Statut : <strong>{financeStatusFilter}</strong></span>}
                     </div>
@@ -6827,7 +6836,7 @@ function App() {
                         <>
                           {filteredStudents.map((st, i) => (
                             <tr key={i} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                              <td style={{ padding: '12px 10px 12px 14px', fontFamily: 'monospace', fontWeight: 700, color: 'var(--primary-color)', whiteSpace: 'nowrap' }}>{st.matricule}</td>
+                              <td style={{ padding: '12px 10px 12px 14px', fontFamily: 'monospace', fontWeight: 700, color: 'var(--primary-color)', whiteSpace: 'nowrap' }}>{fmtDigits(st.matricule)}</td>
                               <td style={{ padding: '12px 8px', fontWeight: 600 }}>{st.name}</td>
                               <td style={{ padding: '12px 8px', color: 'var(--text-primary)' }}>{st.parentName || '-'}</td>
                               <td style={{ padding: '12px 8px', fontFamily: 'monospace', whiteSpace: 'nowrap', letterSpacing: '0.5px' }}>
@@ -6837,7 +6846,7 @@ function App() {
                                     style={{ color: 'inherit', textDecoration: 'none' }}
                                     title="Appeler le parent"
                                   >
-                                    {st.parentContact}
+                                    {fmtDigits(st.parentContact)}
                                   </a>
                                 ) : (
                                   <span style={{ color: 'var(--text-secondary)' }}>-</span>
@@ -7076,7 +7085,7 @@ function App() {
                       setInvoiceDateFilter('');
                     }}
                   >
-                    Aujourd'hui ({new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })})
+                    Aujourd'hui ({formatDate(new Date(), { day: '2-digit', month: '2-digit' })})
                   </button>
 
                   {/* Hier */}
@@ -7171,18 +7180,18 @@ function App() {
                         const catLabel = invoiceCategoryFilter === 'scolarite' ? ' Scolarité' : invoiceCategoryFilter === 'annexes' ? ' Frais Annexes' : '';
                         if (invoiceStartDateFilter && invoiceEndDateFilter) {
                           if (invoiceStartDateFilter === invoiceEndDateFilter) {
-                            return `Recette${catLabel} du ${new Date(invoiceStartDateFilter).toLocaleDateString('fr-FR')} :`;
+                            return `Recette${catLabel} du ${formatDate(invoiceStartDateFilter)} :`;
                           }
-                          return `Recette${catLabel} du ${new Date(invoiceStartDateFilter).toLocaleDateString('fr-FR')} au ${new Date(invoiceEndDateFilter).toLocaleDateString('fr-FR')} :`;
+                          return `Recette${catLabel} du ${formatDate(invoiceStartDateFilter)} au ${formatDate(invoiceEndDateFilter)} :`;
                         }
                         if (invoiceStartDateFilter) {
-                          return `Recette${catLabel} depuis le ${new Date(invoiceStartDateFilter).toLocaleDateString('fr-FR')} :`;
+                          return `Recette${catLabel} depuis le ${formatDate(invoiceStartDateFilter)} :`;
                         }
                         if (invoiceEndDateFilter) {
-                          return `Recette${catLabel} jusqu'au ${new Date(invoiceEndDateFilter).toLocaleDateString('fr-FR')} :`;
+                          return `Recette${catLabel} jusqu'au ${formatDate(invoiceEndDateFilter)} :`;
                         }
                         if (invoiceDateFilter) {
-                          return `Recette${catLabel} du ${new Date(invoiceDateFilter).toLocaleDateString('fr-FR')} :`;
+                          return `Recette${catLabel} du ${formatDate(invoiceDateFilter)} :`;
                         }
                         return `Total Recette${catLabel} (Toutes dates) :`;
                       })()}
@@ -7191,7 +7200,7 @@ function App() {
                       {formatNum(filteredInvoicesTotal)} F CFA
                     </strong>
                     <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginLeft: '4px' }}>
-                      ({filteredInvoices.length} versement{filteredInvoices.length > 1 ? 's' : ''})
+                      ({formatNum(filteredInvoices.length)} versement{filteredInvoices.length > 1 ? 's' : ''})
                     </span>
                   </div>
 
@@ -7233,7 +7242,7 @@ function App() {
                         <td style={{ padding: '16px 0', fontFamily: 'monospace', fontWeight: 500, color: 'var(--primary-color)' }}>{row.invoice_number}</td>
                         <td style={{ padding: '16px 0' }}>
                           <div style={{ fontWeight: 600 }}>{row.students?.first_name} {row.students?.last_name}</div>
-                          <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{row.students?.matricule} {row.students?.classes?.name ? `(${row.students.classes.name})` : ''}</div>
+                          <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{fmtDigits(row.students?.matricule)} {row.students?.classes?.name ? `(${row.students.classes.name})` : ''}</div>
                         </td>
                         <td style={{ padding: '16px 0' }}>{row.motif}</td>
                         <td style={{ padding: '16px 0' }}>
@@ -7251,7 +7260,7 @@ function App() {
                             )}
                           </div>
                         </td>
-                        <td style={{ padding: '16px 0', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{new Date(row.issue_date).toLocaleDateString(i18n.language.startsWith('ar') ? 'ar-EG' : 'fr-FR')}</td>
+                        <td style={{ padding: '16px 0', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{formatDate(row.issue_date)}</td>
                         <td style={{ padding: '16px 0' }}>
                           <span className={`badge ${row.status === 'Payée' ? 'badge-success' : 'badge-warning'}`}>{row.status}</span>
                         </td>
@@ -7290,17 +7299,17 @@ function App() {
                           {(() => {
                             if (invoiceStartDateFilter && invoiceEndDateFilter) {
                               return invoiceStartDateFilter === invoiceEndDateFilter
-                                ? `Aucun encaissement n'a été enregistré à la date du ${new Date(invoiceStartDateFilter).toLocaleDateString('fr-FR')}.`
-                                : `Aucun encaissement n'a été enregistré pour la période du ${new Date(invoiceStartDateFilter).toLocaleDateString('fr-FR')} au ${new Date(invoiceEndDateFilter).toLocaleDateString('fr-FR')}.`;
+                                ? `Aucun encaissement n'a été enregistré à la date du ${formatDate(invoiceStartDateFilter)}.`
+                                : `Aucun encaissement n'a été enregistré pour la période du ${formatDate(invoiceStartDateFilter)} au ${formatDate(invoiceEndDateFilter)}.`;
                             }
                             if (invoiceStartDateFilter) {
-                              return `Aucun encaissement enregistré depuis le ${new Date(invoiceStartDateFilter).toLocaleDateString('fr-FR')}.`;
+                              return `Aucun encaissement enregistré depuis le ${formatDate(invoiceStartDateFilter)}.`;
                             }
                             if (invoiceEndDateFilter) {
-                              return `Aucun encaissement enregistré jusqu'au ${new Date(invoiceEndDateFilter).toLocaleDateString('fr-FR')}.`;
+                              return `Aucun encaissement enregistré jusqu'au ${formatDate(invoiceEndDateFilter)}.`;
                             }
                             if (invoiceDateFilter) {
-                              return `Aucun encaissement n'a été enregistré à la date du ${new Date(invoiceDateFilter).toLocaleDateString('fr-FR')}.`;
+                              return `Aucun encaissement n'a été enregistré à la date du ${formatDate(invoiceDateFilter)}.`;
                             }
                             return "Aucun paiement enregistré pour l'instant.";
                           })()}
@@ -7313,7 +7322,7 @@ function App() {
                   <tfoot>
                     <tr style={{ backgroundColor: 'var(--surface-color-hover)', fontWeight: 'bold', borderTop: '2px solid var(--border-color)' }}>
                       <td colSpan={4} style={{ padding: '12px 16px', fontSize: '0.95rem' }}>
-                        TOTAL DES VERSEMENTS ({filteredInvoices.length} transaction{filteredInvoices.length > 1 ? 's' : ''}) :
+                        TOTAL DES VERSEMENTS ({formatNum(filteredInvoices.length)} transaction{filteredInvoices.length > 1 ? 's' : ''}) :
                       </td>
                       <td style={{ padding: '12px 0', fontSize: '1.1rem', color: 'var(--success-color)' }}>
                         {formatNum(filteredInvoicesTotal)} F
@@ -7429,7 +7438,7 @@ function App() {
                     <tbody>
                       {filteredEvaluations.map(evalu => (
                         <tr key={evalu.id} style={{ borderBottom: '1px solid var(--border-color)', transition: 'background 0.15s' }}>
-                          <td style={{ padding: '12px 14px', whiteSpace: 'nowrap', color: '#64748b' }}>{new Date(evalu.date).toLocaleDateString(i18n.language.startsWith('ar') ? 'ar-EG' : 'fr-FR')}</td>
+                          <td style={{ padding: '12px 14px', whiteSpace: 'nowrap', color: '#64748b' }}>{formatDate(evalu.date)}</td>
                           <td style={{ padding: '12px 14px', whiteSpace: 'nowrap', fontWeight: 600 }}>{evalu.classes?.name}</td>
                           <td style={{ padding: '12px 14px', whiteSpace: 'nowrap', fontWeight: 600, color: 'var(--primary-color)' }}>{evalu.subject}</td>
                           <td style={{ padding: '12px 14px', fontWeight: 500 }}>{evalu.name}</td>
@@ -7494,7 +7503,7 @@ function App() {
               <div>
                 <h3 style={{ margin: '0 0 8px 0' }}>{activeEvaluation.name} ({activeEvaluation.subject})</h3>
                 <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                  {t('admin.grades.col_class', 'Classe')} : {activeEvaluation.classes?.name} • {t('admin.grades.col_date', 'Date')} : {new Date(activeEvaluation.date).toLocaleDateString(i18n.language.startsWith('ar') ? 'ar-EG' : 'fr-FR')} • {t('admin.grades.col_max', 'Notes sur')} : {formatNum(activeEvaluation.max_score)}
+                  {t('admin.grades.col_class', 'Classe')} : {activeEvaluation.classes?.name} • {t('admin.grades.col_date', 'Date')} : {formatDate(activeEvaluation.date)} • {t('admin.grades.col_max', 'Notes sur')} : {formatNum(activeEvaluation.max_score)}
                 </div>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
@@ -10639,7 +10648,7 @@ function App() {
                                 const reste = inv.status === 'Payée' ? 0 : (Number(inv.amount) - Number(inv.paid_amount || 0));
                                 return (
                                   <tr key={inv.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                                    <td style={{ padding: '12px 8px' }}>{new Date(inv.issue_date).toLocaleDateString('fr-FR')}</td>
+                                    <td style={{ padding: '12px 8px' }}>{formatDate(inv.issue_date)}</td>
                                     <td style={{ padding: '12px 8px', fontWeight: 500 }}>{inv.students?.first_name} {inv.students?.last_name}</td>
                                     <td style={{ padding: '12px 8px' }}>{inv.title || inv.type || 'Frais de scolarité'}</td>
                                     <td style={{ padding: '12px 8px', textAlign: 'right', fontWeight: 'bold' }}>{formatNum(inv.amount)} F</td>
@@ -10836,7 +10845,7 @@ function App() {
                                     }}>{h.mention}</span>
                                   </div>
                                   <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                                    Moyenne : <strong style={{ color: 'var(--primary-color)', fontSize: '1.1rem' }}>{h.average.toFixed(2).replace('.', ',')}</strong> / 20
+                                    Moyenne : <strong style={{ color: 'var(--primary-color)', fontSize: '1.1rem' }}>{fmtDigits(h.average.toFixed(2).replace('.', ','))}</strong> / 20
                                   </div>
                                   <button className="btn btn-primary" style={{ marginTop: 'auto', background: 'linear-gradient(135deg, #d4af37, #b8860b)', borderColor: '#b8860b', boxShadow: 'none' }} onClick={() => setSelectedHonorStudent(h)}>
                                     📄 Générer l'Attestation
@@ -10942,12 +10951,12 @@ function App() {
                           {(() => {
                             if (invoiceStartDateFilter && invoiceEndDateFilter) {
                               return invoiceStartDateFilter === invoiceEndDateFilter
-                                ? `Date : ${new Date(invoiceStartDateFilter).toLocaleDateString('fr-FR')}`
-                                : `Période du ${new Date(invoiceStartDateFilter).toLocaleDateString('fr-FR')} au ${new Date(invoiceEndDateFilter).toLocaleDateString('fr-FR')}`;
+                                ? `Date : ${formatDate(invoiceStartDateFilter)}`
+                                : `Période du ${formatDate(invoiceStartDateFilter)} au ${formatDate(invoiceEndDateFilter)}`;
                             }
-                            if (invoiceStartDateFilter) return `À partir du ${new Date(invoiceStartDateFilter).toLocaleDateString('fr-FR')}`;
-                            if (invoiceEndDateFilter) return `Jusqu'au ${new Date(invoiceEndDateFilter).toLocaleDateString('fr-FR')}`;
-                            if (invoiceDateFilter) return `Date : ${new Date(invoiceDateFilter).toLocaleDateString('fr-FR')}`;
+                            if (invoiceStartDateFilter) return `À partir du ${formatDate(invoiceStartDateFilter)}`;
+                            if (invoiceEndDateFilter) return `Jusqu'au ${formatDate(invoiceEndDateFilter)}`;
+                            if (invoiceDateFilter) return `Date : ${formatDate(invoiceDateFilter)}`;
                             return 'Toutes les dates';
                           })()}
                         </div>
@@ -11447,7 +11456,7 @@ function App() {
                       </div>
                       <div>
                         <h2 style={{ margin: 0, fontSize: '1.5rem' }}>{selectedStudent.first_name?.toUpperCase()} {selectedStudent.last_name?.toUpperCase()}</h2>
-                        <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)' }}>Matricule: {selectedStudent.matricule}</p>
+                        <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)' }}>Matricule: {fmtDigits(selectedStudent.matricule)}</p>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px', flexWrap: 'nowrap' }}>
                           <span className={`badge ${selectedStudent.status === 'Inscrit' ? 'badge-success' : 'badge-warning'}`} style={{ whiteSpace: 'nowrap' }}>
                             {selectedStudent.status}
@@ -11532,7 +11541,7 @@ function App() {
                           </div>
                           <div>
                             <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', display: 'block' }}>{t('admin.modals.birth_date_title', 'Date de naissance')}</span>
-                            <strong>{new Date(selectedStudent.birth_date).toLocaleDateString(i18n.language === 'ar' ? 'ar-EG' : 'fr-FR')}</strong>
+                            <strong>{formatDate(selectedStudent.birth_date)}</strong>
                           </div>
                           <div>
                             <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', display: 'block' }}>Genre / Sexe</span>
@@ -11660,7 +11669,7 @@ function App() {
                                   <div>
                                     <div style={{ fontWeight: 600 }}>{doc.document_name}</div>
                                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                                      {doc.document_type} • {t('admin.modals.added_on', 'Ajouté le')} {new Date(doc.created_at).toLocaleDateString(i18n.language === 'ar' ? 'ar-EG' : 'fr-FR')}
+                                      {doc.document_type} • {t('admin.modals.added_on', 'Ajouté le')} {formatDate(doc.created_at)}
                                     </div>
                                   </div>
                                 </div>
@@ -11707,7 +11716,7 @@ function App() {
                                     ✏️ Modifier la situation financière de {selectedStudent.first_name} {selectedStudent.last_name}
                                   </div>
                                   <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                                    Matricule : <strong>{selectedStudent.matricule}</strong>
+                                    Matricule : <strong>{fmtDigits(selectedStudent.matricule)}</strong>
                                   </span>
                                 </div>
 
@@ -12066,7 +12075,7 @@ function App() {
                                       <td style={{ padding: '12px 10px', fontFamily: 'monospace', fontWeight: 600, color: 'var(--primary-color)', textAlign: 'left' }}>{inv.invoice_number}</td>
                                       <td style={{ padding: '12px 10px', textAlign: 'left' }}>{inv.motif}</td>
                                       <td style={{ padding: '12px 10px', fontWeight: 700, textAlign: 'left' }}>{formatNum(inv.amount)} F</td>
-                                      <td style={{ padding: '12px 10px', color: 'var(--text-secondary)', textAlign: 'left' }}>{new Date(inv.issue_date).toLocaleDateString(i18n.language.startsWith('ar') ? 'ar-EG' : 'fr-FR')}</td>
+                                      <td style={{ padding: '12px 10px', color: 'var(--text-secondary)', textAlign: 'left' }}>{formatDate(inv.issue_date)}</td>
                                       <td style={{ padding: '12px 10px', textAlign: 'center' }}>
                                         <span className={`badge ${inv.status === 'Payée' ? 'badge-success' : 'badge-warning'}`}>{inv.status}</span>
                                       </td>
@@ -12188,9 +12197,9 @@ function App() {
                             {teacherPaymentsData.filter(p => p.teacher_id === editEntity.id).length > 0 ? (
                               teacherPaymentsData.filter(p => p.teacher_id === editEntity.id).map((payment, idx) => (
                                 <tr key={payment.id || idx} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                                  <td style={{ padding: '12px' }}>{new Date(payment.payment_date || payment.created_at).toLocaleDateString()}</td>
-                                  <td style={{ padding: '12px', fontWeight: '500' }}>{payment.month || '-'}</td>
-                                  <td style={{ padding: '12px' }}>{payment.amount} F</td>
+                                  <td style={{ padding: '12px' }}>{formatDate(payment.payment_date || payment.created_at)}</td>
+                                  <td style={{ padding: '12px', fontWeight: '500' }}>{fmtDigits(payment.month || '-')}</td>
+                                  <td style={{ padding: '12px' }}>{formatNum(payment.amount)} F</td>
                                   <td style={{ padding: '12px' }}>{payment.payment_method || '-'}</td>
                                   <td style={{ padding: '12px', textAlign: 'right' }}>
                                     <button className="btn btn-outline" style={{ padding: '4px 8px', fontSize: '0.8rem' }} onClick={() => { setSelectedTeacherPayment(payment); setActiveModal('teacher_receipt_preview'); }}>
@@ -12840,13 +12849,13 @@ function App() {
               const parentContact = formatPhoneNumber(rawPhone);
               return (
                 <tr key={i}>
-                  <td style={{ fontFamily: 'monospace', textAlign: 'center', whiteSpace: 'nowrap' }}>{row.matricule}</td>
+                  <td style={{ fontFamily: 'monospace', textAlign: 'center', whiteSpace: 'nowrap' }}>{fmtDigits(row.matricule)}</td>
                   <td style={{ fontWeight: 600 }}>{row.first_name ? `${String(row.first_name).toUpperCase()} ${row.last_name ? String(row.last_name).toUpperCase() : ''}` : (row.last_name ? String(row.last_name).toUpperCase() : '-')}</td>
                   <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{row.gender || 'Masculin'}</td>
                   <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{row.classes?.name || 'Non assigné'}</td>
                   {usesAffectation && <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{isStudentExempt(row) ? '⭐ Exonéré' : (row.affecte || 'Non affecté')}</td>}
                   <td>{parentName}</td>
-                  <td style={{ fontFamily: 'monospace', whiteSpace: 'nowrap', textAlign: 'center', letterSpacing: '0.5px' }}>{parentContact}</td>
+                  <td style={{ fontFamily: 'monospace', whiteSpace: 'nowrap', textAlign: 'center', letterSpacing: '0.5px' }}>{fmtDigits(parentContact)}</td>
                 </tr>
               );
             })}

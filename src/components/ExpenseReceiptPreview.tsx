@@ -1,4 +1,6 @@
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatLocalizedNum, formatLocalizedDate, localizeDigits } from '../utils/arabicDigits';
 
 interface ExpenseReceiptPreviewProps {
   expense: any;
@@ -6,6 +8,9 @@ interface ExpenseReceiptPreviewProps {
 }
 
 export const ExpenseReceiptPreview: React.FC<ExpenseReceiptPreviewProps> = ({ expense, schoolInfo }) => {
+  const { i18n } = useTranslation();
+  const isAr = i18n.language.startsWith('ar');
+
   useEffect(() => {
     const timer = setTimeout(() => {
       window.print();
@@ -14,11 +19,11 @@ export const ExpenseReceiptPreview: React.FC<ExpenseReceiptPreviewProps> = ({ ex
   }, []);
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR').format(amount) + ' F';
+    return formatLocalizedNum(amount, isAr) + ' F';
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('fr-FR', {
+    return formatLocalizedDate(dateString, isAr, {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -48,13 +53,13 @@ export const ExpenseReceiptPreview: React.FC<ExpenseReceiptPreviewProps> = ({ ex
             <h1 style={{ margin: '0 0 8px 0', fontSize: '24px', color: '#111827' }}>{(schoolInfo?.school_name || schoolInfo?.name) || "Nom de l'établissement"}</h1>
             <p style={{ margin: '0 0 4px 0', color: '#4b5563', fontSize: '14px' }}>{schoolInfo?.address || 'Adresse'}</p>
             <p style={{ margin: '0', color: '#4b5563', fontSize: '14px' }}>
-              Tél: {schoolInfo?.phone || 'Téléphone'} | Email: {schoolInfo?.email || 'Email'}
+              Tél: {localizeDigits(schoolInfo?.phone || 'Téléphone', isAr)} | Email: {schoolInfo?.email || 'Email'}
             </p>
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>
           <h2 style={{ margin: '0 0 8px 0', fontSize: '28px', color: '#3b82f6', textTransform: 'uppercase', letterSpacing: '1px' }}>REÇU DÉPENSE</h2>
-          <p style={{ margin: '0 0 4px 0', fontWeight: 'bold', fontSize: '16px' }}>N° {expense.id.split('-')[0].toUpperCase()}</p>
+          <p style={{ margin: '0 0 4px 0', fontWeight: 'bold', fontSize: '16px' }}>N° {localizeDigits(expense.id.split('-')[0].toUpperCase(), isAr)}</p>
           <p style={{ margin: '0', color: '#4b5563' }}>Date: {formatDate(expense.payment_date || new Date().toISOString())}</p>
         </div>
       </div>

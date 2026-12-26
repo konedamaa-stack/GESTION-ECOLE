@@ -8,6 +8,7 @@ import { sortStudentsList } from '../utils/studentSort';
 import { applyThemeSettings } from '../lib/theme';
 import { sanitizeText, sanitizeAmount, sanitizeObject } from '../lib/security';
 import { SkeletonStatGrid, SkeletonTable } from './SkeletonLoader';
+import { formatLocalizedNum } from '../utils/arabicDigits';
 
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -59,7 +60,7 @@ export default function TeacherPortal({ session, onLogout }: { session: any, onL
 
   const formatNum = (num: number | string | undefined) => {
     if (num === undefined || num === null) return '';
-    return new Intl.NumberFormat(i18n.language.startsWith('ar') ? 'ar-EG' : 'fr-FR', { useGrouping: false }).format(Number(num));
+    return formatLocalizedNum(num, i18n.language.startsWith('ar'), { useGrouping: false });
   };
 
   useEffect(() => {

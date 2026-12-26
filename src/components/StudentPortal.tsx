@@ -5,15 +5,16 @@ import 'jspdf-autotable';
 import { useTranslation } from 'react-i18next';
 import { sortStudentsList } from '../utils/studentSort';
 import { schoolUsesAffectation, KADY_SCHOOL_ID } from '../utils/schoolConfig';
+import { formatLocalizedNum, formatLocalizedDate } from '../utils/arabicDigits';
 import { applyThemeSettings } from '../lib/theme';
 import { BulletinPreview } from './BulletinPreview';
 import { ReceiptPreview } from './ReceiptPreview';
 import { SmallReceiptPreview } from './SmallReceiptPreview';
-import { 
-  SkeletonStatGrid, 
-  SkeletonTable, 
-  SkeletonParentChildren, 
-  SkeletonSchedule 
+import {
+  SkeletonStatGrid,
+  SkeletonTable,
+  SkeletonParentChildren,
+  SkeletonSchedule
 } from './SkeletonLoader';
 import './PortalLayout.css';
 
@@ -39,7 +40,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
 
   const formatNum = (num: number | string | undefined) => {
     if (num === undefined || num === null) return '';
-    return new Intl.NumberFormat(i18n.language.startsWith('ar') ? 'ar-EG' : 'fr-FR', { useGrouping: false }).format(Number(num));
+    return formatLocalizedNum(num, i18n.language.startsWith('ar'), { useGrouping: false });
   };
 
   useEffect(() => {
@@ -87,7 +88,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
           .from('student_parents')
           .select('students(*, classes(name, tuition_fee, tuition_fee_affecte), student_parents(parents(first_name, last_name)))')
           .eq('parent_id', parentData.id);
-        
+
         if (links && links.length > 0) {
           children = sortStudentsList(links.map((l: any) => l.students).filter(Boolean));
         }
@@ -123,7 +124,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
           targetStudent.classes = cls;
         }
       }
-      
+
       // Schedules
       if (targetStudent.class_id) {
         const { data: sched } = await supabase.from('schedules').select('*').eq('class_id', targetStudent.class_id).order('start_time');
@@ -184,18 +185,18 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
 
       const doc = new jsPDF();
       const pageWidth = doc.internal.pageSize.width;
-      
+
       doc.setFontSize(16);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(15, 23, 42);
-      
+
       const safeStr = (str: string) => {
         if (!str) return '';
         return str.replace(/[^\x00-\x7F\u00C0-\u00FF]/g, '');
       };
 
       doc.text(safeStr((settings?.school_name || "ÉTABLISSEMENT SCOLAIRE").toUpperCase()) || "ETABLISSEMENT SCOLAIRE", pageWidth / 2, 16, { align: "center" });
-      
+
       doc.setFontSize(11);
       doc.setFont("helvetica", "normal");
       doc.setTextColor(71, 85, 105);
@@ -318,10 +319,10 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
           {/* Brand Logo */}
           <div className="portal-brand" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px 20px' }}>
             {settings?.logo_url ? (
-              <img 
-                src={settings.logo_url} 
-                alt="Logo" 
-                style={{ width: '48px', height: '48px', borderRadius: '8px', objectFit: 'contain', background: 'white', flexShrink: 0 }} 
+              <img
+                src={settings.logo_url}
+                alt="Logo"
+                style={{ width: '48px', height: '48px', borderRadius: '8px', objectFit: 'contain', background: 'white', flexShrink: 0 }}
               />
             ) : (
               <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: '#2563eb', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '1.3rem', flexShrink: 0 }}>
@@ -338,7 +339,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
             {isParent ? (
               <>
                 <li>
-                  <button 
+                  <button
                     className={`portal-menu-item ${activeTab === 'children' ? 'active' : ''}`}
                     onClick={() => setActiveTab('children')}
                   >
@@ -347,7 +348,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
                   </button>
                 </li>
                 <li>
-                  <button 
+                  <button
                     className={`portal-menu-item ${activeTab === 'scolarite' ? 'active' : ''}`}
                     onClick={() => setActiveTab('scolarite')}
                   >
@@ -356,7 +357,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
                   </button>
                 </li>
                 <li>
-                  <button 
+                  <button
                     className={`portal-menu-item ${activeTab === 'grades' ? 'active' : ''}`}
                     onClick={() => setActiveTab('grades')}
                   >
@@ -368,7 +369,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
             ) : (
               <>
                 <li>
-                  <button 
+                  <button
                     className={`portal-menu-item ${activeTab === 'grades' ? 'active' : ''}`}
                     onClick={() => setActiveTab('grades')}
                   >
@@ -377,7 +378,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
                   </button>
                 </li>
                 <li>
-                  <button 
+                  <button
                     className={`portal-menu-item ${activeTab === 'schedule' ? 'active' : ''}`}
                     onClick={() => setActiveTab('schedule')}
                   >
@@ -394,14 +395,14 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
         <div className="portal-user-footer">
           <div className="portal-user-info">
             <div className="portal-avatar-circle">
-              {isParent 
-                ? getInitials(parentData?.first_name || 'T', parentData?.last_name || 'P') 
+              {isParent
+                ? getInitials(parentData?.first_name || 'T', parentData?.last_name || 'P')
                 : getInitials(student.first_name, student.last_name)}
             </div>
             <div className="portal-user-details">
               <span className="portal-user-name">
-                {isParent 
-                  ? `${parentData?.first_name || 'Test'} ${parentData?.last_name || 'Parent'}` 
+                {isParent
+                  ? `${parentData?.first_name || 'Test'} ${parentData?.last_name || 'Parent'}`
                   : `${student.first_name} ${student.last_name}`}
               </span>
               <span className="portal-user-role">{isParent ? 'Parent' : 'Élève'}</span>
@@ -432,8 +433,8 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
                 {parentChildren.map((child: any) => {
                   const isSelected = activeStudent?.id === child.id;
                   return (
-                    <div 
-                      key={child.id} 
+                    <div
+                      key={child.id}
                       className={`child-card ${isSelected ? 'selected' : ''}`}
                       onClick={() => {
                         setSelectedStudent(child);
@@ -472,8 +473,8 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
                   Relevé de notes de {activeStudent?.first_name || "n'golo"}
                 </p>
               </div>
-              <button 
-                className="print-pill-btn" 
+              <button
+                className="print-pill-btn"
                 onClick={() => generatePDF(selectedPeriod, 'print')}
               >
                 🖨️ Imprimer
@@ -686,7 +687,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
                             invoices.map((inv: any) => (
                               <tr key={inv.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                                 <td style={{ padding: '12px', color: '#64748b', fontSize: '0.9rem' }}>
-                                  {inv.paid_at || inv.issue_date ? new Date(inv.paid_at || inv.issue_date).toLocaleDateString('fr-FR') : '-'}
+                                  {inv.paid_at || inv.issue_date ? formatLocalizedDate(inv.paid_at || inv.issue_date, i18n.language.startsWith('ar')) : '-'}
                                 </td>
                                 <td style={{ padding: '12px', fontWeight: 600 }}>{inv.description || 'Frais de Scolarité'}</td>
                                 <td style={{ padding: '12px', fontWeight: 'bold' }}>{formatNum(studentTuition)} F</td>
@@ -747,7 +748,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
                 <button className="pill-tab-btn active hide-print" onClick={() => window.print()}>🖨️ Imprimer</button>
                 <button className="pill-tab-btn inactive hide-print" onClick={() => { setReceiptModalInvoice(null); setReceiptModalType(null); }}>✕ Fermer</button>
               </div>
-              <ReceiptPreview 
+              <ReceiptPreview
                 invoice={receiptModalInvoice}
                 student={activeStudent}
                 invoicesData={invoices}
@@ -771,7 +772,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
                 <button className="pill-tab-btn active hide-print" onClick={() => window.print()}>🖨️ Imprimer</button>
                 <button className="pill-tab-btn inactive hide-print" onClick={() => { setReceiptModalInvoice(null); setReceiptModalType(null); }}>✕ Fermer</button>
               </div>
-              <SmallReceiptPreview 
+              <SmallReceiptPreview
                 invoice={receiptModalInvoice}
                 student={activeStudent}
                 invoicesData={invoices}
@@ -787,7 +788,8 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
           </div>
         )}
 
-        <style dangerouslySetInnerHTML={{__html: `
+        <style dangerouslySetInnerHTML={{
+          __html: `
           @media print {
             .portal-sidebar, .portal-brand, .portal-menu, .portal-user-footer, .portal-header-block, .pill-tabs-row, .hide-print, .pill-tab-btn {
               display: none !important;
@@ -819,8 +821,8 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
           <div className="panel" style={{ background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h2 style={{ margin: 0, fontSize: '1.2rem' }}>{t('student.tab_schedule', 'Mon Emploi du Temps')}</h2>
-              <button 
-                className="print-pill-btn" 
+              <button
+                className="print-pill-btn"
                 onClick={() => {
                   const styleEl = document.createElement('style');
                   styleEl.id = 'schedule-print-style';
@@ -854,7 +856,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
                           <div key={course.id} style={{ padding: '12px', borderLeft: '4px solid #3b82f6', background: '#f8fafc', borderRadius: '0 8px 8px 0', fontSize: '0.88rem' }}>
                             <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: '4px' }}>{course.subject}</div>
                             <div style={{ color: '#64748b', fontSize: '0.8rem' }}>
-                              {formatNum(course.start_time.slice(0,5))} - {formatNum(course.end_time.slice(0,5))}
+                              {formatNum(course.start_time.slice(0, 5))} - {formatNum(course.end_time.slice(0, 5))}
                             </div>
                           </div>
                         )) : (

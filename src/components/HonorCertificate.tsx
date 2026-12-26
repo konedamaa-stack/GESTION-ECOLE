@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toArDigits, formatLocalizedDate, localizeDigits } from '../utils/arabicDigits';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 // import removed
@@ -61,9 +62,9 @@ export function HonorCertificate({ student, schoolInfo, period, average, mention
     window.print();
   };
 
-  const today = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-');
+  const today = formatLocalizedDate(new Date(), isAr, { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-');
   const city = schoolInfo?.city || 'Divo';
-  const academicYear = schoolInfo?.academic_year || '2025-2026';
+  const academicYear = localizeDigits(schoolInfo?.academic_year || '2025-2026', isAr);
   const signerName = schoolInfo?.honor_certificate_signer || schoolInfo?.studies_director_name || 'SANOGO OUMAR';
   
   return (
@@ -168,7 +169,7 @@ export function HonorCertificate({ student, schoolInfo, period, average, mention
             <p style={{ fontSize: isAr ? '22px' : '16.5px', lineHeight: '1.6', fontFamily: isAr ? "'Cairo', 'Tajawal', sans-serif" : 'Arial, sans-serif', margin: '0', color: '#111', display: 'inline-block' }}>
               {isAr ? (
                 <>
-                  إن التلميذ(ة) <strong>{student.first_name?.toUpperCase()} {student.last_name?.toUpperCase()}</strong> رقم التسجيل <strong>{student.matricule}</strong> في قسم <strong>{student.classes?.name || '...'}</strong> الحاصل(ة) على معدل <strong>{average.toFixed(2).replace('.', ',')}</strong> قد تم تسجيله(ا) في <strong>لوحة الشرف {mention && ('+ ' + mention)}</strong> تقديراً لحسن سلوكه(a) واجتهاده(a) خلال <strong>{period.includes('1er') ? 'الثلاثي الأول' : period.includes('2') ? 'الثلاثي الثاني' : 'الثلاثي الثالث'}</strong> من السنة الدراسية <strong>{academicYear}</strong>.
+                  إن التلميذ(ة) <strong>{student.first_name?.toUpperCase()} {student.last_name?.toUpperCase()}</strong> رقم التسجيل <strong>{localizeDigits(student.matricule, true)}</strong> في قسم <strong>{localizeDigits(student.classes?.name || '...', true)}</strong> الحاصل(ة) على معدل <strong>{toArDigits(average.toFixed(2).replace('.', ','))}</strong> قد تم تسجيله(ا) في <strong>لوحة الشرف {mention && ('+ ' + mention)}</strong> تقديراً لحسن سلوكه(a) واجتهاده(a) خلال <strong>{period.includes('1er') ? 'الثلاثي الأول' : period.includes('2') ? 'الثلاثي الثاني' : 'الثلاثي الثالث'}</strong> من السنة الدراسية <strong>{academicYear}</strong>.
                 </>
               ) : (
                 <>

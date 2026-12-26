@@ -1,4 +1,6 @@
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatLocalizedNum, formatLocalizedDate, localizeDigits } from '../utils/arabicDigits';
 
 interface SalaryReceiptPreviewProps {
   payment: any;
@@ -7,6 +9,9 @@ interface SalaryReceiptPreviewProps {
 }
 
 export const SalaryReceiptPreview: React.FC<SalaryReceiptPreviewProps> = ({ payment, employee, schoolInfo }) => {
+  const { i18n } = useTranslation();
+  const isAr = i18n.language.startsWith('ar');
+
   useEffect(() => {
     const timer = setTimeout(() => {
       window.print();
@@ -15,11 +20,11 @@ export const SalaryReceiptPreview: React.FC<SalaryReceiptPreviewProps> = ({ paym
   }, []);
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR').format(amount) + ' F';
+    return formatLocalizedNum(amount, isAr) + ' F';
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('fr-FR', {
+    return formatLocalizedDate(dateString, isAr, {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -50,13 +55,13 @@ export const SalaryReceiptPreview: React.FC<SalaryReceiptPreviewProps> = ({ paym
             <h1 style={{ margin: '0 0 8px 0', fontSize: '24px', color: '#111827' }}>{(schoolInfo?.school_name || schoolInfo?.name) || "Nom de l'établissement"}</h1>
             <p style={{ margin: '0 0 4px 0', color: '#4b5563', fontSize: '14px' }}>{schoolInfo?.address || 'Adresse'}</p>
             <p style={{ margin: '0', color: '#4b5563', fontSize: '14px' }}>
-              Tél: {schoolInfo?.phone || 'Téléphone'} | Email: {schoolInfo?.email || 'Email'}
+              Tél: {localizeDigits(schoolInfo?.phone || 'Téléphone', isAr)} | Email: {schoolInfo?.email || 'Email'}
             </p>
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>
           <h2 style={{ margin: '0 0 8px 0', fontSize: '26px', color: '#10b981', textTransform: 'uppercase', letterSpacing: '1px' }}>FICHE DE PAIE</h2>
-          <p style={{ margin: '0 0 4px 0', fontWeight: 'bold', fontSize: '16px' }}>N° {payment.id.split('-')[0].toUpperCase()}</p>
+          <p style={{ margin: '0 0 4px 0', fontWeight: 'bold', fontSize: '16px' }}>N° {localizeDigits(payment.id.split('-')[0].toUpperCase(), isAr)}</p>
           <p style={{ margin: '0', color: '#4b5563' }}>Date: {formatDate(payment.payment_date || new Date().toISOString())}</p>
         </div>
       </div>
@@ -77,7 +82,7 @@ export const SalaryReceiptPreview: React.FC<SalaryReceiptPreviewProps> = ({ paym
             </div>
             <div>
               <p style={{ margin: '0 0 8px 0', color: '#64748b', fontSize: '14px' }}>Mois de paiement</p>
-              <p style={{ margin: '0', fontWeight: 'bold', fontSize: '16px', color: '#0f172a' }}>{payment.month}</p>
+              <p style={{ margin: '0', fontWeight: 'bold', fontSize: '16px', color: '#0f172a' }}>{localizeDigits(payment.month, isAr)}</p>
             </div>
             <div>
               <p style={{ margin: '0 0 8px 0', color: '#64748b', fontSize: '14px' }}>Méthode de paiement</p>
@@ -96,7 +101,7 @@ export const SalaryReceiptPreview: React.FC<SalaryReceiptPreviewProps> = ({ paym
           <tbody>
             <tr>
               <td style={{ padding: '16px', borderBottom: '1px solid #e2e8f0', color: '#334155' }}>
-                Salaire pour le mois de {payment.month}
+                Salaire pour le mois de {localizeDigits(payment.month, isAr)}
               </td>
               <td style={{ padding: '16px', borderBottom: '1px solid #e2e8f0', textAlign: 'right', fontWeight: '500', color: '#0f172a' }}>
                 {formatCurrency(payment.amount)}

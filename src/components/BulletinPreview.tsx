@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { schoolUsesAffectation } from '../utils/schoolConfig';
+import { toArDigits, localizeDigits } from '../utils/arabicDigits';
 
 interface BulletinPreviewProps {
   classData: any;
@@ -119,10 +120,11 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
 
   const formatNum = (num: number | null | undefined, decimals: number = 2) => {
     if (num === null || num === undefined || isNaN(num)) return "-";
-    return new Intl.NumberFormat(i18n.language.startsWith("ar") ? "ar-EG" : "fr-FR", {
+    const formatted = new Intl.NumberFormat(isAr ? "ar-EG" : "fr-FR", {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals
     }).format(num);
+    return isAr ? toArDigits(formatted) : formatted;
   };
 
   const classEvals = evaluations.filter(e => e.class_id === classData?.id && e.period === period);
@@ -227,7 +229,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
   };
 
   const getRankStr = (rank: number) => {
-    if (isAr) return formatNum(rank, 0);
+    if (isAr) return toArDigits(rank);
     return rank === 1 ? "1er" : rank + "e";
   };
 
@@ -338,7 +340,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
           </div>
           <div className="header-right">
             {translateBulletinWord("Année Scolaire")}<br/>
-            <strong>{schoolInfo?.academic_year || `${new Date().getFullYear() - 1} - ${new Date().getFullYear()}`}</strong>
+            <strong>{localizeDigits(schoolInfo?.academic_year || `${new Date().getFullYear() - 1} - ${new Date().getFullYear()}`, isAr)}</strong>
           </div>
         </div>
 
@@ -356,7 +358,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
             <p>{translateBulletinWord("Etablissement")}: <strong>{(schoolInfo?.school_name || schoolInfo?.name || "ÉTABLISSEMENT SCOLAIRE").toUpperCase()}</strong></p>
             <div style={{display: 'flex', gap: '30px', marginTop: '6px', fontSize: '0.8rem'}}>
               <p>{translateBulletinWord("Adresse Postale")}: <strong>{schoolInfo?.address || drenText}</strong></p>
-              <p>{translateBulletinWord("Telephone")}: <strong>{schoolInfo?.phone || '-'}</strong></p>
+              <p>{translateBulletinWord("Telephone")}: <strong>{localizeDigits(schoolInfo?.phone || '-', isAr)}</strong></p>
             </div>
           </div>
           <div className="school-statut">
@@ -364,7 +366,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
               <img src={st.photo_url} alt="Élève" style={{width: '55px', height: '65px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #ccc'}} />
             ) : null}
             <div>
-              <p>Code: <strong>{schoolInfo?.code || (schoolInfo?.id ? String(schoolInfo.id).substring(0, 6).toUpperCase() : '198192')}</strong></p>
+              <p>Code: <strong>{localizeDigits(schoolInfo?.code || (schoolInfo?.id ? String(schoolInfo.id).substring(0, 6).toUpperCase() : '198192'), isAr)}</strong></p>
               <p>Statut: <strong>{schoolStatut}</strong></p>
             </div>
           </div>
@@ -381,8 +383,8 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
             )}
           </div>
           <div className="student-profile-grid">
-            <div>{translateBulletinWord("Matricule")}: <strong>{st.matricule || st.id.substring(0,8).toUpperCase()}</strong></div>
-            <div>{translateBulletinWord("Né(e) le")}: <strong>{st.birth_date ? new Date(st.birth_date).toLocaleDateString(isAr ? 'ar-EG' : 'fr-FR') : '-'}</strong></div>
+            <div>{translateBulletinWord("Matricule")}: <strong>{localizeDigits(st.matricule || st.id.substring(0,8).toUpperCase(), isAr)}</strong></div>
+            <div>{translateBulletinWord("Né(e) le")}: <strong>{st.birth_date ? localizeDigits(new Date(st.birth_date).toLocaleDateString(isAr ? 'ar-EG' : 'fr-FR'), isAr) : '-'}</strong></div>
             <div>{translateBulletinWord("Lieu de Naissance")}: <strong>{st.birth_place || '-'}</strong></div>
             <div>{translateBulletinWord("Classe")}: <strong>{classData?.name || '-'}</strong></div>
             <div>{translateBulletinWord("Effectif")}: <strong>{formatNum(students.length, 0)}</strong></div>
@@ -518,7 +520,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
                     
                     <div style={{margin: '10px 0'}}>
                       <p style={{fontSize: '0.75rem', margin: 0}}>Fait à {schoolInfo?.city || drenText}, le :</p>
-                      <p style={{fontWeight: 'bold', fontSize: '0.8rem', marginTop: '2px'}}>{new Date().toLocaleDateString(isAr ? 'ar-EG' : 'fr-FR')}</p>
+                      <p style={{fontWeight: 'bold', fontSize: '0.8rem', marginTop: '2px'}}>{localizeDigits(new Date().toLocaleDateString(isAr ? 'ar-EG' : 'fr-FR'), isAr)}</p>
                     </div>
 
                     {stampUrl && (
@@ -608,13 +610,13 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
 
   const getHijriDate = () => {
     try {
-      return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
+      return toArDigits(new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
         day: 'numeric',
         month: 'long',
         year: 'numeric'
-      }).format(new Date());
+      }).format(new Date()));
     } catch (e) {
-      return new Date().toLocaleDateString('ar-EG');
+      return toArDigits(new Date().toLocaleDateString('ar-EG'));
     }
   };
 
@@ -825,7 +827,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
               <img src={st.photo_url} alt="Élève" style={{width: '55px', height: '65px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #ccc'}} />
             ) : null}
             <div>
-              <p>Code: <strong>{schoolInfo?.code || (schoolInfo?.id ? String(schoolInfo.id).substring(0, 6).toUpperCase() : '198192')}</strong></p>
+              <p>Code: <strong>{localizeDigits(schoolInfo?.code || (schoolInfo?.id ? String(schoolInfo.id).substring(0, 6).toUpperCase() : '198192'), isAr)}</strong></p>
               <p>Statut: <strong>{schoolStatut}</strong></p>
             </div>
           </div>
@@ -1076,7 +1078,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
                     </div>
                     
                     <div style={{margin: '6px 0', fontSize: '0.75rem'}}>
-                      <p style={{margin: 0}}>Fait à {schoolInfo?.city || drenText || 'Divo'}, le : <strong>{new Date().toLocaleDateString('fr-FR')}</strong></p>
+                      <p style={{margin: 0}}>Fait à {schoolInfo?.city || drenText || 'Divo'}, le : <strong>{localizeDigits(new Date().toLocaleDateString(isAr ? 'ar-EG' : 'fr-FR'), isAr)}</strong></p>
                       <p style={{margin: '2px 0 0 0', direction: 'rtl', fontFamily: '"Cairo", serif', fontWeight: 'bold'}}>
                         حرر في {schoolInfo?.city || 'ديفو'} : {toArDigits(getHijriDate())}
                       </p>

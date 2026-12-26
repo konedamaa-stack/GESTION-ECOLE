@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatPhoneNumber } from '../utils/formatPhone';
 import { schoolUsesAffectation } from '../utils/schoolConfig';
+import { formatLocalizedNum, localizeDigits } from '../utils/arabicDigits';
 
 interface ReceiptPreviewProps {
   invoice?: any;
@@ -12,10 +13,10 @@ interface ReceiptPreviewProps {
   onClose?: () => void;
 }
 
-export const ReceiptPreview: React.FC<ReceiptPreviewProps> = ({ 
-  invoice, 
-  student, 
-  schoolInfo, 
+export const ReceiptPreview: React.FC<ReceiptPreviewProps> = ({
+  invoice,
+  student,
+  schoolInfo,
   studentReste = 0,
   invoicesData = []
 }) => {
@@ -39,13 +40,14 @@ export const ReceiptPreview: React.FC<ReceiptPreviewProps> = ({
   }, []);
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR').format(amount) + ' F';
+    return formatLocalizedNum(amount, isAr) + (isAr ? ' ف' : ' F');
   };
 
   const formatDate = (dateString: string) => {
     if (!dateString) return '';
     const date = new Date(dateString);
-    return `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getFullYear()}`;
+    const formatted = `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getFullYear()}`;
+    return localizeDigits(formatted, isAr);
   };
 
   // Helper pour identifier les factures de Frais Annexes
@@ -71,7 +73,7 @@ export const ReceiptPreview: React.FC<ReceiptPreviewProps> = ({
     const scolariteInvoices = invoicesData
       .filter((inv: any) => inv.student_id === student.id && (inv.status === 'Payée' || inv.id === invoice.id) && !isFraisAnnexe(inv))
       .sort((a: any, b: any) => new Date(a.issue_date || a.paid_at || 0).getTime() - new Date(b.issue_date || b.paid_at || 0).getTime());
-    
+
     const index = scolariteInvoices.findIndex((inv: any) => inv.id === invoice.id);
     if (index !== -1) {
       installmentNum = index + 1;
@@ -86,68 +88,68 @@ export const ReceiptPreview: React.FC<ReceiptPreviewProps> = ({
   const fraisAnnexesTotal = invoice?.frais_annexes_amount !== undefined
     ? Number(invoice.frais_annexes_amount)
     : (invoicesData || [])
-        .filter((inv: any) => inv.student_id === student?.id && inv.status === 'Payée' && isFraisAnnexe(inv))
-        .reduce((sum: number, inv: any) => sum + (Number(inv.paid_amount !== undefined && inv.paid_amount !== null ? inv.paid_amount : inv.amount) || 0), 0);
+      .filter((inv: any) => inv.student_id === student?.id && inv.status === 'Payée' && isFraisAnnexe(inv))
+      .reduce((sum: number, inv: any) => sum + (Number(inv.paid_amount !== undefined && inv.paid_amount !== null ? inv.paid_amount : inv.amount) || 0), 0);
 
   const getOrdinal = (n: number) => {
     if (n === 1) return '1er';
     return `${n}ème`;
   };
-  
+
   const versementText = `${getOrdinal(installmentNum)} Versement`;
   const versementLabel = `${versementText}:`;
 
   // Extracting data or falling back to mock data similar to the image
   const schoolName = schoolInfo?.school_name || schoolInfo?.name || "ÉTABLISSEMENT SCOLAIRE";
-  let schoolPhone = formatPhoneNumber(schoolInfo?.phone || "00 00 00 00 00");
-  const academicYear = schoolInfo?.academic_year || new Date().getFullYear() + " / " + (new Date().getFullYear() + 1);
-  const classNameFr = student?.class?.name || student?.classes?.name || "-";
-  const receiptNo = invoice?.id ? invoice.id.split('-')[0].toUpperCase() : "-";
-  const matricule = student?.matricule || "-";
-  
+  let schoolPhone = localizeDigits(formatPhoneNumber(schoolInfo?.phone || "00 00 00 00 00"), isAr);
+  const academicYear = localizeDigits(schoolInfo?.academic_year || new Date().getFullYear() + " / " + (new Date().getFullYear() + 1), isAr);
+  const classNameFr = localizeDigits(student?.class?.name || student?.classes?.name || "-", isAr);
+  const receiptNo = localizeDigits(invoice?.id ? invoice.id.split('-')[0].toUpperCase() : "-", isAr);
+  const matricule = localizeDigits(student?.matricule || "-", isAr);
+
   // Mention Affecté / Non affecté / Exonéré
   const rawAffecte = student?.affecte || invoice?.students?.affecte || '';
   const isExonere = Boolean(rawAffecte && (
-    rawAffecte === 'Exonéré' || 
-    rawAffecte === 'Exonere' || 
+    rawAffecte === 'Exonéré' ||
+    rawAffecte === 'Exonere' ||
     String(rawAffecte).toLowerCase().includes('exonér') ||
     String(rawAffecte).toLowerCase().includes('favori') ||
     String(rawAffecte).toLowerCase().includes('prise en charge')
   ));
   const isAffecte = !isExonere && Boolean(rawAffecte && (
-    rawAffecte === 'Affecté' || 
+    rawAffecte === 'Affecté' ||
     (String(rawAffecte).toLowerCase().includes('affect') && !String(rawAffecte).toLowerCase().includes('non'))
   ));
-  const affecteLabel = isAr 
-    ? (isExonere ? 'معفى (تكفّل)' : isAffecte ? 'موجّه (AFFECTÉ)' : 'غير موجّه (NON AFFECTÉ)') 
+  const affecteLabel = isAr
+    ? (isExonere ? 'معفى (تكفّل)' : isAffecte ? 'موجّه (AFFECTÉ)' : 'غير موجّه (NON AFFECTÉ)')
     : (isExonere ? 'EXONÉRÉ (PRISE EN CHARGE)' : isAffecte ? 'AFFECTÉ' : 'NON AFFECTÉ');
 
   // Suppression de la mention "AFFECTÉ / NON AFFECTÉ" pour KADY COLLABORATEUR et les établissements sans affectation
   const usesAffectation = schoolUsesAffectation(schoolInfo);
-  const isKadySchool = 
-    schoolInfo?.school_id === 'a340e59e-7465-4a76-b8f3-43b204e3411d' || 
+  const isKadySchool =
+    schoolInfo?.school_id === 'a340e59e-7465-4a76-b8f3-43b204e3411d' ||
     student?.school_id === 'a340e59e-7465-4a76-b8f3-43b204e3411d' ||
     invoice?.school_id === 'a340e59e-7465-4a76-b8f3-43b204e3411d' ||
     String(schoolInfo?.director_name || '').toUpperCase().includes('KADY') ||
     String(schoolInfo?.cashier_name || '').toUpperCase().includes('KADY') ||
     String(schoolInfo?.school_name || schoolInfo?.name || '').toUpperCase().includes('ECOLE CONFESSIONNELLE CHERIFLA');
   const showAffecteBadge = isExonere || (usesAffectation && !isKadySchool && schoolInfo?.show_affecte_receipt !== false);
-  
+
   // Calculs financiers
-  const scolarite = isExonere 
-    ? 0 
+  const scolarite = isExonere
+    ? 0
     : (student?.tuition_fee !== null && student?.tuition_fee !== undefined && student?.tuition_fee !== ''
-        ? Number(student.tuition_fee)
-        : (isAffecte ? Number(student?.classes?.tuition_fee_affecte || 0) : Number(student?.classes?.tuition_fee || 0)));
+      ? Number(student.tuition_fee)
+      : (isAffecte ? Number(student?.classes?.tuition_fee_affecte || 0) : Number(student?.classes?.tuition_fee || 0)));
   const versementScolarite = isExonere ? 0 : (invoice?.paid_amount !== undefined ? Number(invoice.paid_amount) : (Number(invoice?.amount) || 0));
-  const totalDonneAuCaissier = isExonere 
-    ? 0 
+  const totalDonneAuCaissier = isExonere
+    ? 0
     : (isFirstInstallment && fraisAnnexesTotal > 0
-        ? (invoice?.total_amount_given !== undefined ? Number(invoice.total_amount_given) : (versementScolarite + fraisAnnexesTotal))
-        : versementScolarite);
+      ? (invoice?.total_amount_given !== undefined ? Number(invoice.total_amount_given) : (versementScolarite + fraisAnnexesTotal))
+      : versementScolarite);
   const reste = isExonere ? 0 : (studentReste !== undefined ? Number(studentReste) : 0);
   const totalPaid = isExonere ? 0 : Math.max(0, scolarite - reste);
-  
+
   const paymentDate = formatDate(invoice?.paid_at || new Date().toISOString());
   const studentName = student ? `${student.first_name || ''} ${student.last_name || ''}`.trim().toUpperCase() : "NOM DE L'ÉLÈVE";
   const parentObj = student?.student_parents && student.student_parents.length > 0 ? student.student_parents[0].parents : null;
@@ -158,11 +160,11 @@ export const ReceiptPreview: React.FC<ReceiptPreviewProps> = ({
   if (invoice?.next_appointment) {
     nextAppt = formatDate(invoice.next_appointment);
   } else if (installmentNum === 1) {
-    nextAppt = '30/11/2026';
+    nextAppt = localizeDigits('30/11/2026', isAr);
   } else if (installmentNum === 2) {
-    nextAppt = '30/01/2027';
+    nextAppt = localizeDigits('30/01/2027', isAr);
   } else if (!isSoldé) {
-    nextAppt = '30/01/2027';
+    nextAppt = localizeDigits('30/01/2027', isAr);
   }
 
   // Détermination intelligente du titre du caissier (Le Caissier / La Caissière / أمين الصندوق / أمينة الصندوق)
@@ -177,8 +179,8 @@ export const ReceiptPreview: React.FC<ReceiptPreviewProps> = ({
     return false;
   })();
 
-  const cashierLabel = isAr 
-    ? (isMaleCashier ? 'أمين الصندوق' : 'أمينة الصندوق') 
+  const cashierLabel = isAr
+    ? (isMaleCashier ? 'أمين الصندوق' : 'أمينة الصندوق')
     : (isMaleCashier ? 'Le Caissier' : (schoolInfo?.cashier_title || 'La Caissière'));
 
   return (
@@ -308,13 +310,14 @@ export const ReceiptPreview: React.FC<ReceiptPreviewProps> = ({
 
         {/* Footer */}
         <div style={{ marginTop: '8px', fontSize: '10px', textAlign: 'center' }}>
-          {isSoldé 
-            ? (isAr ? 'شكراً لثقتكم!' : 'Merci de Votre confiance!') 
+          {isSoldé
+            ? (isAr ? 'شكراً لثقتكم!' : 'Merci de Votre confiance!')
             : (isAr ? `شكراً لثقتكم! موعدنا القادم يوم: ${nextAppt}` : `Merci de Votre confiance! Rendez Vous le: ${nextAppt}`)}
         </div>
       </div>
 
-      <style dangerouslySetInnerHTML={{__html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
         @media print {
           /* Hide main app layout entirely */
           .sidebar, .main-content, .sidebar-overlay {

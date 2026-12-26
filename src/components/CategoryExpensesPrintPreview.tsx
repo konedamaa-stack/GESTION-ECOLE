@@ -1,4 +1,6 @@
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatLocalizedNum, formatLocalizedDate, localizeDigits } from '../utils/arabicDigits';
 
 interface CategoryExpensesPrintPreviewProps {
   expenses: any[];
@@ -15,6 +17,9 @@ export const CategoryExpensesPrintPreview: React.FC<CategoryExpensesPrintPreview
   schoolInfo,
   monthFilter
 }) => {
+  const { i18n } = useTranslation();
+  const isAr = i18n.language.startsWith('ar');
+
   useEffect(() => {
     const timer = setTimeout(() => {
       window.print();
@@ -23,12 +28,12 @@ export const CategoryExpensesPrintPreview: React.FC<CategoryExpensesPrintPreview
   }, []);
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR').format(amount) + ' F CFA';
+    return formatLocalizedNum(amount, isAr) + ' F CFA';
   };
 
   const formatDate = (dateString: string) => {
     if (!dateString) return '-';
-    return new Date(dateString).toLocaleDateString('fr-FR', {
+    return formatLocalizedDate(dateString, isAr, {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric'
@@ -71,7 +76,7 @@ export const CategoryExpensesPrintPreview: React.FC<CategoryExpensesPrintPreview
               {schoolInfo?.city ? ` • ${schoolInfo.city}` : ''}
             </p>
             <p style={{ margin: '0', color: '#475569', fontSize: '13px' }}>
-              Tél: <strong>{schoolInfo?.phone || '-'}</strong> | Email: <strong>{schoolInfo?.email || '-'}</strong>
+              Tél: <strong>{localizeDigits(schoolInfo?.phone || '-', isAr)}</strong> | Email: <strong>{schoolInfo?.email || '-'}</strong>
             </p>
           </div>
         </div>
@@ -80,7 +85,7 @@ export const CategoryExpensesPrintPreview: React.FC<CategoryExpensesPrintPreview
           <div style={{ fontSize: '12px', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>RÉPUBLIQUE DE CÔTE D'IVOIRE</div>
           <div style={{ fontSize: '11px', color: '#94a3b8' }}>Union - Discipline - Travail</div>
           <div style={{ marginTop: '8px', fontSize: '13px', fontWeight: 600, color: '#2563eb' }}>
-            Année : {schoolInfo?.academic_year || `${new Date().getFullYear()} - ${new Date().getFullYear() + 1}`}
+            Année : {localizeDigits(schoolInfo?.academic_year || `${new Date().getFullYear()} - ${new Date().getFullYear() + 1}`, isAr)}
           </div>
         </div>
       </div>
@@ -105,7 +110,7 @@ export const CategoryExpensesPrintPreview: React.FC<CategoryExpensesPrintPreview
           </h2>
           <div style={{ fontSize: '13px', color: '#64748b' }}>
             {monthFilter && monthFilter !== 'all' 
-              ? `Période sélectionnée : ${monthFilter}` 
+              ? `Période sélectionnée : ${localizeDigits(monthFilter, isAr)}`
               : `Toutes dates confondues • Édité le ${formatDate(new Date().toISOString())}`}
           </div>
         </div>
@@ -134,7 +139,7 @@ export const CategoryExpensesPrintPreview: React.FC<CategoryExpensesPrintPreview
             expenses.map((exp: any, idx: number) => (
               <tr key={exp.id || idx} style={{ backgroundColor: idx % 2 === 0 ? 'white' : '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
                 <td style={{ padding: '10px 12px', textAlign: 'center', fontWeight: 600, borderLeft: '1px solid #e2e8f0', borderRight: '1px solid #e2e8f0' }}>
-                  {idx + 1}
+                  {localizeDigits(idx + 1, isAr)}
                 </td>
                 <td style={{ padding: '10px 12px', textAlign: 'center', borderRight: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>
                   {formatDate(exp.payment_date)}
@@ -161,7 +166,7 @@ export const CategoryExpensesPrintPreview: React.FC<CategoryExpensesPrintPreview
         <tfoot>
           <tr style={{ backgroundColor: '#f1f5f9', fontWeight: 'bold', borderTop: '2px solid #0f172a' }}>
             <td colSpan={3} style={{ padding: '12px 14px', fontSize: '14px', border: '1px solid #cbd5e1' }}>
-              TOTAL GÉNÉRAL ({expenses.length} dépense{expenses.length > 1 ? 's' : ''})
+              TOTAL GÉNÉRAL ({localizeDigits(expenses.length, isAr)} dépense{expenses.length > 1 ? 's' : ''})
             </td>
             <td colSpan={2} style={{ padding: '12px 14px', textAlign: 'right', fontSize: '16px', color: '#b91c1c', border: '1px solid #cbd5e1', fontWeight: 900 }}>
               {formatCurrency(totalAmount)}

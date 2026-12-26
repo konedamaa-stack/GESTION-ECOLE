@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
 import { FraisAnnexesPrintPreview } from './FraisAnnexesPrintPreview';
 import { sortClassesList } from '../utils/classSort';
+import { formatLocalizedNum } from '../utils/arabicDigits';
 
 export interface FraisAnnexe {
   id: string;
@@ -353,7 +355,9 @@ export const FraisAnnexesManager: React.FC<FraisAnnexesManagerProps> = ({
     }
   };
 
-  const formatNum = (val: number) => new Intl.NumberFormat('fr-FR').format(val || 0);
+  const { i18n } = useTranslation();
+  const isAr = i18n.language.startsWith('ar');
+  const formatNum = (val: number) => formatLocalizedNum(val || 0, isAr);
 
   const selectedClassObj = classes.find((c) => c.id === selectedClassId);
 
@@ -642,7 +646,7 @@ export const FraisAnnexesManager: React.FC<FraisAnnexesManagerProps> = ({
             {formatNum(grandTotalAttendu)} <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>F CFA</span>
           </div>
           <small style={{ color: '#64748b', fontSize: '0.75rem' }}>
-            Sur l'ensemble des {classes.length} classes
+            Sur l'ensemble des {formatNum(classes.length)} classes
           </small>
         </div>
 
@@ -663,7 +667,7 @@ export const FraisAnnexesManager: React.FC<FraisAnnexesManagerProps> = ({
             {formatNum(grandTotalEncaisse)} <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>F CFA</span>
           </div>
           <small style={{ color: '#059669', fontSize: '0.75rem', fontWeight: 600 }}>
-            Taux de recouvrement : {grandTaux}%
+            Taux de recouvrement : {formatNum(grandTaux)}%
           </small>
         </div>
 
@@ -702,7 +706,7 @@ export const FraisAnnexesManager: React.FC<FraisAnnexesManagerProps> = ({
             Catégories Configurées
           </span>
           <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#7c3aed', marginTop: '4px' }}>
-            {sortedFrais.length} <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>rubriques</span>
+            {formatNum(sortedFrais.length)} <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>rubriques</span>
           </div>
           <small style={{ color: '#6d28d9', fontSize: '0.75rem' }}>
             Bulletins, Tricots, Tenues, etc.

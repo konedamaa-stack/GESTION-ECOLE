@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import * as XLSX from 'xlsx';
+import { toArDigits } from '../utils/arabicDigits';
 
 interface ClassRankingPrintPreviewProps {
   classData: any;
@@ -19,23 +20,6 @@ interface ClassRankingPrintPreviewProps {
 
 type CellDisplayMode = 'both' | 'points' | 'notes';
 type ScaleMode = 'auto' | '1' | '0.9' | '0.8' | '0.7';
-
-const toArDigits = (val: any): string => {
-  if (val === null || val === undefined || val === '') return '-';
-  const arMap: Record<string, string> = {
-    '0': '٠',
-    '1': '١',
-    '2': '٢',
-    '3': '٣',
-    '4': '٤',
-    '5': '٥',
-    '6': '٦',
-    '7': '٧',
-    '8': '٨',
-    '9': '٩',
-  };
-  return String(val).replace(/[0-9]/g, (d) => arMap[d] || d);
-};
 
 export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> = ({
   classData,

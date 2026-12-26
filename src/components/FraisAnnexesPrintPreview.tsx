@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { sortClassesList } from '../utils/classSort';
 import { sortStudentsList } from '../utils/studentSort';
+import { formatLocalizedNum, formatLocalizedDate, localizeDigits } from '../utils/arabicDigits';
 
 interface FraisAnnexesPrintPreviewProps {
   schoolInfo: any;
@@ -74,8 +76,11 @@ export const FraisAnnexesPrintPreview: React.FC<FraisAnnexesPrintPreviewProps> =
     };
   }, [onClose]);
 
+  const { i18n } = useTranslation();
+  const isAr = i18n.language.startsWith('ar');
+
   const formatNum = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR').format(amount || 0);
+    return formatLocalizedNum(amount || 0, isAr);
   };
 
   const sortedFrais = [...fraisList].sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
@@ -527,7 +532,7 @@ export const FraisAnnexesPrintPreview: React.FC<FraisAnnexesPrintPreviewProps> =
               </h2>
               <div style={{ fontSize: '0.82rem', color: '#475569' }}>
                 {schoolInfo?.address && <span>{schoolInfo.address} • </span>}
-                {schoolInfo?.phone && <span>Tél: {schoolInfo.phone} • </span>}
+                {schoolInfo?.phone && <span>Tél: {localizeDigits(schoolInfo.phone, isAr)} • </span>}
                 {schoolInfo?.email && <span>Email: {schoolInfo.email}</span>}
               </div>
             </div>
@@ -539,7 +544,7 @@ export const FraisAnnexesPrintPreview: React.FC<FraisAnnexesPrintPreviewProps> =
             </div>
             <div>Ministère de l'Éducation Nationale</div>
             <div style={{ marginTop: '4px', fontStyle: 'italic' }}>
-              Date: {new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}
+              Date: {formatLocalizedDate(new Date(), isAr, { day: '2-digit', month: 'long', year: 'numeric' })}
             </div>
           </div>
         </div>
@@ -563,7 +568,7 @@ export const FraisAnnexesPrintPreview: React.FC<FraisAnnexesPrintPreviewProps> =
           <div style={{ fontSize: '0.86rem', color: '#64748b' }}>
             {currentMode === 'global' && "Récapitulatif par classe et par catégorie (attendu, encaissé et reste à percevoir)"}
             {currentMode === 'by_category' && `Suivi spécifique pour toutes les classes de l'établissement`}
-            {currentMode === 'by_class' && `Effectif : ${classStudents.length} élèves • Année Scolaire en cours`}
+            {currentMode === 'by_class' && `Effectif : ${formatNum(classStudents.length)} élèves • Année Scolaire en cours`}
           </div>
         </div>
 
@@ -666,7 +671,7 @@ export const FraisAnnexesPrintPreview: React.FC<FraisAnnexesPrintPreviewProps> =
                     <tr style={{ background: '#f1f5f9', borderTop: '2px solid #0f172a', fontWeight: 800 }}>
                       <td style={{ padding: '8px 8px', border: '1px solid #cbd5e1' }}>TOTAL ÉCOLE</td>
                       <td style={{ padding: '8px 4px', border: '1px solid #cbd5e1', textAlign: 'center' }}>
-                        {students.length}
+                        {formatNum(students.length)}
                       </td>
                       {sortedFrais.map((f) => {
                         const sumFrais = classes.reduce((acc, cls) => {
@@ -783,7 +788,7 @@ export const FraisAnnexesPrintPreview: React.FC<FraisAnnexesPrintPreviewProps> =
                     <tr style={{ background: '#f1f5f9', borderTop: '2px solid #0f172a', fontWeight: 800 }}>
                       <td style={{ padding: '12px', border: '1px solid #cbd5e1' }}>TOTAL GÉNÉRAL</td>
                       <td style={{ padding: '12px', border: '1px solid #cbd5e1', textAlign: 'center' }}>
-                        {students.length} élèves
+                        {formatNum(students.length)} élèves
                       </td>
                       <td style={{ padding: '12px', border: '1px solid #cbd5e1', textAlign: 'right' }}>—</td>
                       <td style={{ padding: '12px', border: '1px solid #cbd5e1', textAlign: 'right', background: '#dbeafe' }}>
@@ -878,10 +883,10 @@ export const FraisAnnexesPrintPreview: React.FC<FraisAnnexesPrintPreviewProps> =
                       return (
                         <tr key={st.id} style={{ borderBottom: '1px solid #cbd5e1' }}>
                           <td style={{ padding: '5px 4px', border: '1px solid #cbd5e1', textAlign: 'center' }}>
-                            {idx + 1}
+                            {formatNum(idx + 1)}
                           </td>
                           <td style={{ padding: '5px 6px', border: '1px solid #cbd5e1', fontFamily: 'monospace', fontSize: '0.74rem' }}>
-                            {st.matricule}
+                            {localizeDigits(st.matricule, isAr)}
                           </td>
                           <td style={{ padding: '5px 6px', border: '1px solid #cbd5e1', fontWeight: 600 }}>
                             {st.first_name?.toUpperCase()} {st.last_name?.toUpperCase()}
@@ -927,7 +932,7 @@ export const FraisAnnexesPrintPreview: React.FC<FraisAnnexesPrintPreviewProps> =
                 <tfoot>
                   <tr style={{ background: '#f8fafc', borderTop: '2px solid #94a3b8', fontWeight: 800 }}>
                     <td colSpan={3} style={{ padding: '6px 6px', border: '1px solid #cbd5e1', textAlign: 'right', textTransform: 'uppercase', color: '#0f172a' }}>
-                      TOTAL CLASSE ({classStudents.length} élèves) :
+                      TOTAL CLASSE ({formatNum(classStudents.length)} élèves) :
                     </td>
                     {sortedFrais.map((f) => {
                       const colTotal = classStudents.reduce((sum, st) => sum + getStudentFeePaid(st.id, f.name), 0);

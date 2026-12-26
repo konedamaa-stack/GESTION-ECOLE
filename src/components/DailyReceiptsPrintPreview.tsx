@@ -1,4 +1,6 @@
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatLocalizedNum, formatLocalizedDate, localizeDigits } from '../utils/arabicDigits';
 
 interface DailyReceiptsPrintPreviewProps {
   invoices: any[];
@@ -26,8 +28,11 @@ export const DailyReceiptsPrintPreview: React.FC<DailyReceiptsPrintPreviewProps>
     return () => clearTimeout(timer);
   }, []);
 
+  const { i18n } = useTranslation();
+  const isAr = i18n.language.startsWith('ar');
+
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR').format(amount) + ' F CFA';
+    return formatLocalizedNum(amount, isAr) + ' F CFA';
   };
 
   const formatDateDisplay = () => {
@@ -36,9 +41,7 @@ export const DailyReceiptsPrintPreview: React.FC<DailyReceiptsPrintPreviewProps>
     if (!s && !e) return "Toutes les dates";
 
     const formatSingle = (dtStr: string) => {
-      const d = new Date(dtStr);
-      if (isNaN(d.getTime())) return dtStr;
-      return d.toLocaleDateString('fr-FR', {
+      return formatLocalizedDate(dtStr, isAr, {
         day: '2-digit',
         month: 'long',
         year: 'numeric'
@@ -154,7 +157,7 @@ export const DailyReceiptsPrintPreview: React.FC<DailyReceiptsPrintPreviewProps>
               {schoolInfo?.city ? ` • ${schoolInfo.city}` : ''}
             </p>
             <p style={{ margin: '0', color: '#475569', fontSize: '13px' }}>
-              Tél: <strong>{schoolInfo?.phone || '-'}</strong> | Email: <strong>{schoolInfo?.email || '-'}</strong>
+              Tél: <strong>{localizeDigits(schoolInfo?.phone || '-', isAr)}</strong> | Email: <strong>{schoolInfo?.email || '-'}</strong>
             </p>
           </div>
         </div>
@@ -163,7 +166,7 @@ export const DailyReceiptsPrintPreview: React.FC<DailyReceiptsPrintPreviewProps>
           <div style={{ fontSize: '12px', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>RÉPUBLIQUE DE CÔTE D'IVOIRE</div>
           <div style={{ fontSize: '11px', color: '#94a3b8' }}>Union - Discipline - Travail</div>
           <div style={{ marginTop: '8px', fontSize: '13px', fontWeight: 600, color: '#10b981' }}>
-            Année : {schoolInfo?.academic_year || `${new Date().getFullYear()} - ${new Date().getFullYear() + 1}`}
+            Année : {localizeDigits(schoolInfo?.academic_year || `${new Date().getFullYear()} - ${new Date().getFullYear() + 1}`, isAr)}
           </div>
         </div>
       </div>
@@ -213,7 +216,7 @@ export const DailyReceiptsPrintPreview: React.FC<DailyReceiptsPrintPreviewProps>
             {formatCurrency(totalAmount)}
           </div>
           <div style={{ fontSize: '12px', color: '#475569' }}>
-            {invoices.length} versement{invoices.length > 1 ? 's' : ''} enregistré{invoices.length > 1 ? 's' : ''}
+            {localizeDigits(invoices.length, isAr)} versement{invoices.length > 1 ? 's' : ''} enregistré{invoices.length > 1 ? 's' : ''}
           </div>
         </div>
       </div>
@@ -239,7 +242,7 @@ export const DailyReceiptsPrintPreview: React.FC<DailyReceiptsPrintPreviewProps>
               {formatCurrency(scolariteTotal)}
             </div>
             <div style={{ fontSize: '11px', color: '#3b82f6' }}>
-              {scolariteInvoices.length} reçu{scolariteInvoices.length > 1 ? 's' : ''} de scolarité
+              {localizeDigits(scolariteInvoices.length, isAr)} reçu{scolariteInvoices.length > 1 ? 's' : ''} de scolarité
             </div>
           </div>
 
@@ -256,7 +259,7 @@ export const DailyReceiptsPrintPreview: React.FC<DailyReceiptsPrintPreviewProps>
               {formatCurrency(annexesTotal)}
             </div>
             <div style={{ fontSize: '11px', color: '#9333ea' }}>
-              {annexesInvoices.length} reçu{annexesInvoices.length > 1 ? 's' : ''} de frais annexes
+              {localizeDigits(annexesInvoices.length, isAr)} reçu{annexesInvoices.length > 1 ? 's' : ''} de frais annexes
             </div>
           </div>
         </div>
@@ -284,7 +287,7 @@ export const DailyReceiptsPrintPreview: React.FC<DailyReceiptsPrintPreviewProps>
                 {formatCurrency(stats.total)}
               </div>
               <div style={{ fontSize: '11px', color: '#94a3b8' }}>
-                {stats.count} versement{stats.count > 1 ? 's' : ''}
+                {localizeDigits(stats.count, isAr)} versement{stats.count > 1 ? 's' : ''}
               </div>
             </div>
           ))}
@@ -324,16 +327,16 @@ export const DailyReceiptsPrintPreview: React.FC<DailyReceiptsPrintPreviewProps>
                   borderBottom: '1px solid #e2e8f0',
                   backgroundColor: index % 2 === 0 ? '#ffffff' : '#f8fafc'
                 }}>
-                  <td style={{ padding: '8px 10px', textAlign: 'center', color: '#64748b' }}>{index + 1}</td>
+                  <td style={{ padding: '8px 10px', textAlign: 'center', color: '#64748b' }}>{localizeDigits(index + 1, isAr)}</td>
                   <td style={{ padding: '8px 10px', fontWeight: 600, fontFamily: 'monospace', color: '#2563eb' }}>
-                    {inv.invoice_number}
+                    {localizeDigits(inv.invoice_number, isAr)}
                   </td>
                   <td style={{ padding: '8px 10px' }}>
                     <div style={{ fontWeight: 600, color: '#0f172a' }}>{studentName}</div>
-                    <div style={{ fontSize: '10.5px', color: '#64748b' }}>Mat: {matricule}</div>
+                    <div style={{ fontSize: '10.5px', color: '#64748b' }}>Mat: {localizeDigits(matricule, isAr)}</div>
                   </td>
                   <td style={{ padding: '8px 10px', fontWeight: 500 }}>
-                    {className}
+                    {localizeDigits(className, isAr)}
                   </td>
                   <td style={{ padding: '8px 10px', color: '#334155' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
@@ -443,7 +446,7 @@ export const DailyReceiptsPrintPreview: React.FC<DailyReceiptsPrintPreviewProps>
         borderTop: '1px solid #f1f5f9', 
         paddingTop: '12px' 
       }}>
-        Document officiel généré le {new Date().toLocaleDateString('fr-FR')} à {new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} • Logiciel de Gestion Scolaire
+        Document officiel généré le {formatLocalizedDate(new Date(), isAr)} à {localizeDigits(new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), isAr)} • Logiciel de Gestion Scolaire
       </div>
     </div>
   );

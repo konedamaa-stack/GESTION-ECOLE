@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatPhoneNumber } from '../utils/formatPhone';
 import { schoolUsesAffectation } from '../utils/schoolConfig';
+import { formatLocalizedNum, localizeDigits } from '../utils/arabicDigits';
 
 interface SmallReceiptPreviewProps {
   invoice?: any;
@@ -40,13 +41,14 @@ export const SmallReceiptPreview: React.FC<SmallReceiptPreviewProps> = ({
   }, []);
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR').format(amount) + ' F';
+    return formatLocalizedNum(amount, isAr) + (isAr ? ' ف' : ' F');
   };
 
   const formatDate = (dateString: string) => {
     if (!dateString) return '';
     const date = new Date(dateString);
-    return `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getFullYear()}`;
+    const formatted = `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getFullYear()}`;
+    return localizeDigits(formatted, isAr);
   };
 
   // Helper pour identifier les factures de Frais Annexes
@@ -99,12 +101,12 @@ export const SmallReceiptPreview: React.FC<SmallReceiptPreviewProps> = ({
   const versementLabel = `${versementText}:`;
 
   const schoolName = schoolInfo?.school_name || schoolInfo?.name || "ÉTABLISSEMENT SCOLAIRE";
-  let schoolPhone = formatPhoneNumber(schoolInfo?.phone || "00 00 00 00 00");
-  const academicYear = schoolInfo?.academic_year || new Date().getFullYear() + " / " + (new Date().getFullYear() + 1);
- 
-  const classNameFr = student?.class?.name || student?.classes?.name || "-";
-  const receiptNo = invoice?.id ? invoice.id.split('-')[0].toUpperCase() : "-";
-  const matricule = student?.matricule || "-";
+  let schoolPhone = localizeDigits(formatPhoneNumber(schoolInfo?.phone || "00 00 00 00 00"), isAr);
+  const academicYear = localizeDigits(schoolInfo?.academic_year || new Date().getFullYear() + " / " + (new Date().getFullYear() + 1), isAr);
+
+  const classNameFr = localizeDigits(student?.class?.name || student?.classes?.name || "-", isAr);
+  const receiptNo = localizeDigits(invoice?.id ? invoice.id.split('-')[0].toUpperCase() : "-", isAr);
+  const matricule = localizeDigits(student?.matricule || "-", isAr);
   
   // Mention Affecté / Non affecté / Exonéré
   const rawAffecte = student?.affecte || invoice?.students?.affecte || '';
@@ -159,11 +161,11 @@ export const SmallReceiptPreview: React.FC<SmallReceiptPreviewProps> = ({
   if (invoice?.next_appointment) {
     nextAppt = formatDate(invoice.next_appointment);
   } else if (installmentNum === 1) {
-    nextAppt = '30/11/2026';
+    nextAppt = localizeDigits('30/11/2026', isAr);
   } else if (installmentNum === 2) {
-    nextAppt = '30/01/2027';
+    nextAppt = localizeDigits('30/01/2027', isAr);
   } else if (!isSoldé) {
-    nextAppt = '30/01/2027';
+    nextAppt = localizeDigits('30/01/2027', isAr);
   }
 
   // Détermination intelligente du titre du caissier (Le Caissier / La Caissière / أمين الصندوق / أمينة الصندوق)
