@@ -7881,6 +7881,30 @@ function App() {
                     </div>
                   </div>
 
+                  {/* Template 1c: Centre d'Enseignement Coranique (Taalim Quran) */}
+                  <div
+                    onClick={() => setSelectedBulletinTemplate('taalim_quran')}
+                    style={{
+                      cursor: 'pointer',
+                      borderRadius: '12px',
+                      padding: '16px',
+                      border: selectedBulletinTemplate === 'taalim_quran' ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
+                      backgroundColor: selectedBulletinTemplate === 'taalim_quran' ? 'rgba(99, 102, 241, 0.08)' : 'var(--surface-color)',
+                      boxShadow: selectedBulletinTemplate === 'taalim_quran' ? '0 4px 12px rgba(99, 102, 241, 0.15)' : 'none',
+                      transition: 'all 0.2s ease',
+                      position: 'relative'
+                    }}
+                  >
+                    {selectedBulletinTemplate === 'taalim_quran' && (
+                      <span style={{ position: 'absolute', top: '10px', right: '10px', fontSize: '1.1rem' }}>✅</span>
+                    )}
+                    <div style={{ fontSize: '1.8rem', marginBottom: '8px' }}>🕌</div>
+                    <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '4px' }}>Centre Coranique (مركز تعليم القرآن)</div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: '1.3' }}>
+                      Maquette bilingue officielle pour مركز تعليم القرآن : matières FR/AR, pôles verticaux, barèmes الكبرى/الصغرى et double affichage Moyenne/Rang.
+                    </div>
+                  </div>
+
                   {/* Template 2: Franco-Arabe / Bilingue */}
                   <div
                     onClick={() => setSelectedBulletinTemplate('modern')}

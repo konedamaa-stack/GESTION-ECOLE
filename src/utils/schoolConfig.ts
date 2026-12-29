@@ -62,3 +62,22 @@ export function isDarTawhidSchool(school?: any): boolean {
     rawName.includes('دار التوحيد')
   );
 }
+
+/**
+ * Détecte l'établissement Centre d'Enseignement Coranique (taalimquran / مركز تعليم القرآن)
+ * pour lui appliquer sa maquette bilingue officielle.
+ */
+export function isTaalimQuranSchool(school?: any): boolean {
+  if (!school) return false;
+  const id = String(school.school_id || school.id || '').trim();
+  if (id === 'd5f18887-c0dd-4380-bbae-06781b4887df') return true;
+  const sub = String(school.subdomain || '').toLowerCase().trim();
+  if (sub === 'taalimquran' || sub === 'quran') return true;
+  const rawName = `${school.school_name || ''} ${school.name || ''} ${school.school_name_ar || ''}`.toLowerCase();
+  return (
+    rawName.includes('مركز تعليم القرآن') ||
+    rawName.includes('taalimquran') ||
+    rawName.includes('taalim') ||
+    rawName.includes("centre d'enseignement coranique")
+  );
+}

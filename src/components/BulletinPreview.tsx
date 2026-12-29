@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { schoolUsesAffectation, isDarTawhidSchool } from '../utils/schoolConfig';
+import { schoolUsesAffectation, isDarTawhidSchool, isTaalimQuranSchool } from '../utils/schoolConfig';
 import { toArDigits, localizeDigits } from '../utils/arabicDigits';
 
 interface BulletinPreviewProps {
@@ -1229,20 +1229,28 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
   // ----------------------------------------------------
   // TEMPLATE 2: MODÈLE FRANCO-ARABE / BILINGUE (INSPIRÉ DU MODÈLE CLASSIQUE)
   // ----------------------------------------------------
-  const getSubjectArabicName = (subject: string) => {
+    const getSubjectArabicName = (subject: string) => {
     const s = (subject || '').trim();
     const map: Record<string, string> = {
-      "Coran": "القرآن الكريم",
+      "Coran": "التجويد",
       "Le Coran": "القرآن الكريم",
       "CORAN": "القرآن الكريم",
-      "Hadith": "الحديث النبوي",
+      "Mémorisation": "الحفظ",
+      "Memorisation": "الحفظ",
+      "Exégèse": "التفسير",
+      "L'Exégèse": "التفسير",
+      "Règles récitation Coran": "المجودة",
+      "Hadith": "الحديث",
       "Le Hadith": "الحديث النبوي",
       "HADITH": "الحديث النبوي",
-      "Tawhid": "التوحيد والعقيدة",
+      "Tawhid": "التوحيد",
+      "Unicité de Dieu": "التوحيد",
+      "unicité de Dieu": "التوحيد",
       "L'Unicité": "التوحيد",
       "L'Unicité - Tawhid": "التوحيد",
       "TAWHID": "التوحيد",
-      "Fiqh": "الفقه الإسلامي",
+      "Biographie du Prophète": "السيرة",
+      "Fiqh": "الفقه",
       "La Jurisprudence": "الفقه",
       "La Jurisprudence - Fiqh": "الفقه",
       "FIQH": "الفقه",
@@ -1251,10 +1259,13 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
       "CALCUL": "الحساب",
       "Mathématiques": "الرياضيات",
       "Maths": "الرياضيات",
-      "Français": "اللغة الفرنسية",
+      "Français": "الفرنسية",
       "Lecture": "القراءة",
       "Arabe": "اللغة العربية",
       "Langue Arabe": "اللغة العربية",
+      "Langue Mandingue": "انكو",
+      "Langue Mading": "انكو",
+      "N'ko": "انكو",
       "Histoire-Géographie": "التاريخ والجغرافيا",
       "Histoire": "التاريخ",
       "Géographie": "الجغرافيا",
@@ -1265,18 +1276,378 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
       "Sport": "الرياضة",
       "Morale": "التربية الإسلامية والأخلاق",
       "Conduite": "السلوك والمواظبة",
-      "Sirah": "السيرة النبوية",
-      "Tajwid": "أحكام التجويد",
+      "Sirah": "السيرة",
+      "Tajwid": "التجويد",
       "Dictée": "الإملاء",
+      "Dicte": "الإملاء",
+      "Ecriture": "الكتابة",
+      "Écriture": "الكتابة",
       "Grammaire": "النحو والصرف",
       "Conjugaison": "الصرف",
-      "Écriture": "الخط والإملاء",
       "Poésie": "المحفوظات والأناشيد",
       "Informatique": "الإعلام الآلي",
       "Anglais": "اللغة الإنجليزية",
       "Philosophie": "الفلسفة"
     };
     return map[s] || translateBulletinWord(s);
+  };
+
+  // ----------------------------------------------------
+  // TEMPLATE 1C: MODÈLE CENTRE D'ENSEIGNEMENT CORANIQUE (TAALIM QURAN)
+  // ----------------------------------------------------
+  const renderTaalimQuran = (st: any) => {
+    const stats = studentStats[st.id];
+    const studentSubjs = subjects.filter(s => stats.subjects[s] !== undefined);
+
+    const resolveTaalimSubject = (subj: string): { fr: string; ar: string; poleKey: string; poleLabel: string } => {
+      const k = normalizeSubjectKey(subj);
+      // Pole 1: القرآن
+      if (k.includes('memorisation') || k.includes('حفظ')) {
+        return { fr: 'Mémorisation', ar: 'الحفظ', poleKey: 'coran', poleLabel: 'القرآن' };
+      }
+      if (k.includes('exegese') || k.includes('تفسير')) {
+        return { fr: "L'Exégèse", ar: 'التفسير', poleKey: 'coran', poleLabel: 'القرآن' };
+      }
+      if (k.includes('recitation') || k.includes('مجودة')) {
+        return { fr: 'Règles récitation Coran', ar: 'المجودة', poleKey: 'coran', poleLabel: 'القرآن' };
+      }
+      if (k.includes('coran') || k.includes('tajwid') || k.includes('تجويد') || k.includes('قرآن')) {
+        return { fr: 'Coran', ar: k.includes('قرآن') ? 'القرآن' : 'التجويد', poleKey: 'coran', poleLabel: 'القرآن' };
+      }
+      // Pole 2: دروس الدينية
+      if (k.includes('tawhid') || k.includes('unicite') || k.includes('توحيد')) {
+        return { fr: 'Unicité de Dieu', ar: 'التوحيد', poleKey: 'religion', poleLabel: 'الدينية' };
+      }
+      if (k.includes('hadith') || k.includes('حديث')) {
+        return { fr: 'Hadith', ar: 'الحديث', poleKey: 'religion', poleLabel: 'الدينية' };
+      }
+      if (k.includes('fiqh') || k.includes('jurisprudence') || k.includes('فقه')) {
+        return { fr: 'Jurisprudence', ar: 'الفقه', poleKey: 'religion', poleLabel: 'الدينية' };
+      }
+      if (k.includes('morale') || k.includes('اخلاق')) {
+        return { fr: 'Morale', ar: 'الأخلاق', poleKey: 'religion', poleLabel: 'الدينية' };
+      }
+      // Pole 3: التاريخ / السيرة
+      if (k.includes('sirah') || k.includes('biographie') || k.includes('سيرة')) {
+        return { fr: 'Biographie du Prophète', ar: 'السيرة', poleKey: 'history', poleLabel: 'التاريخ' };
+      }
+      if (k.includes('histoire') || k.includes('تاريخ')) {
+        return { fr: 'Histoire', ar: 'التاريخ', poleKey: 'history', poleLabel: 'التاريخ' };
+      }
+      // Pole 4: الفرنسية / المواد العامة
+      if (k.includes('ecriture') || k.includes('كتابة')) {
+        return { fr: 'Ecriture', ar: 'الكتابة', poleKey: 'french', poleLabel: 'الفرنسية' };
+      }
+      if (k.includes('calcul') || k.includes('math') || k.includes('حساب') || k.includes('رياضيات')) {
+        return { fr: 'Calcul', ar: 'الحساب', poleKey: 'french', poleLabel: 'الفرنسية' };
+      }
+      if (k.includes('dicte') || k.includes('املاء') || k.includes('إملاء')) {
+        return { fr: 'Dictée', ar: 'الإملاء', poleKey: 'french', poleLabel: 'الفرنسية' };
+      }
+      if (k.includes('francais') || k.includes('فرنسية')) {
+        return { fr: 'Français', ar: 'الفرنسية', poleKey: 'french', poleLabel: 'الفرنسية' };
+      }
+      if (k.includes('anglais') || k.includes('انجليزية')) {
+        return { fr: 'Anglais', ar: 'الإنجليزية', poleKey: 'french', poleLabel: 'الفرنسية' };
+      }
+      // Pole 5: الخط / اللغات والباقي
+      if (k.includes('lecture') || k.includes('قراءة')) {
+        return { fr: 'Lecture', ar: 'القراءة', poleKey: 'lang', poleLabel: 'الخط' };
+      }
+      if (k.includes('mading') || k.includes('manding') || k.includes('nko') || k.includes("n'ko") || k.includes('انكو')) {
+        return { fr: 'Langue Mandingue', ar: 'انكو', poleKey: 'lang', poleLabel: 'الخط' };
+      }
+      if (k.includes('arabe') || k.includes('عربية')) {
+        return { fr: 'Arabe', ar: 'اللغة العربية', poleKey: 'lang', poleLabel: 'الخط' };
+      }
+      return {
+        fr: subj,
+        ar: getSubjectArabicName(subj),
+        poleKey: 'lang',
+        poleLabel: 'أخرى'
+      };
+    };
+
+    const poleDefs = [
+      { key: 'coran', label: 'القرآن' },
+      { key: 'religion', label: 'الدينية' },
+      { key: 'history', label: 'التاريخ' },
+      { key: 'french', label: 'الفرنسية' },
+      { key: 'lang', label: 'الخط' },
+    ];
+
+    const groupedPoles = poleDefs
+      .map(p => ({
+        ...p,
+        items: studentSubjs
+          .map(subj => ({ subj, meta: resolveTaalimSubject(subj) }))
+          .filter(x => x.meta.poleKey === p.key)
+      }))
+      .filter(p => p.items.length > 0);
+
+    const fmtTqVal = (val: number | null | undefined, useArabic: boolean, decimals: number = 0) => {
+      if (val === null || val === undefined || isNaN(val)) return useArabic ? '٠' : '0';
+      const rounded = Number(val.toFixed(decimals));
+      const formatted = new Intl.NumberFormat('fr-FR', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals > 0 ? decimals : 1
+      }).format(rounded);
+      return useArabic ? toArDigits(formatted) : formatted;
+    };
+
+    const grandTotalPoints = studentSubjs.reduce((sum, s) => sum + (Number(stats.subjects[s]) || 0), 0);
+    const isAdmitted = stats.generalAverage >= 10;
+    const todayFr = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const periodAr =
+      period === '1er Trimestre' ? 'الثلاثي الأول'
+      : period === '2ème Trimestre' ? 'الثلاثي الثاني'
+      : period === '3ème Trimestre' ? 'الثلاثي الثالث'
+      : period === '1er Semestre' ? 'السداسي الأول'
+      : period === '2ème Semestre' ? 'السداسي الثاني'
+      : (period || '');
+    const academicYearStr = schoolInfo?.academic_year || `${new Date().getFullYear() - 1} - ${new Date().getFullYear()}`;
+    const cityFr = schoolInfo?.city || 'Divo';
+    const cityAr = schoolInfo?.city_ar || 'ديفو';
+    const addressArLine = schoolInfo?.address_ar || schoolInfo?.address || 'ديالوك – ديفو ص ب ................... ديفو';
+    const arMention =
+      stats.generalAverage >= 16 ? 'ممتاز'
+      : stats.generalAverage >= 14 ? 'جيد جداً'
+      : stats.generalAverage >= 12 ? 'جيد'
+      : stats.generalAverage >= 10 ? 'مقبول'
+      : 'ضعيف';
+
+    return (
+      <div key={st.id} className="bulletin-taalim-page">
+        {/* 1. Bilingual Top Header */}
+        <div className="tq-header">
+          <div className="tq-header-left">
+            <div>REPUBLIQUE DE CÔTE D'IVOIRE</div>
+            <div>Union - Discipline - Travail</div>
+            <div className="tq-red-title">Centre d'Enseignement Coranique</div>
+            <div>ARABE - FRANCAIS</div>
+          </div>
+
+          <div className="tq-header-center">
+            بسم الله الرحمن الرحيم
+          </div>
+
+          <div className="tq-header-right" dir="rtl">
+            <div>جمهورية كوت ديفوار</div>
+            <div>اتحاد - نظام - عمل</div>
+            <div className="tq-red-title">{schoolInfo?.school_name_ar || 'مركز تعليم القرآن'}</div>
+            <div>العربية – الفرنسية</div>
+          </div>
+        </div>
+
+        {/* 2. Address & Exam/Bulletin Title */}
+        <div style={{ textAlign: 'center', fontSize: '10.5px', marginBottom: '2px', fontWeight: 600 }} dir="rtl">
+          {addressArLine}
+        </div>
+        <div style={{ textAlign: 'right', fontSize: '11.5px', fontWeight: 700, marginBottom: '4px', paddingRight: '14px' }} dir="rtl">
+          {schoolInfo?.bulletin_title_ar || (periodAr ? `كشف درجات ${periodAr}` : 'كشف درجات امتحان الشهادة الابتدائية')}
+        </div>
+
+        {/* 3. Class, Year, Student Name, Matricule & Effectif */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '4px' }}>
+          <div style={{ fontWeight: 700, fontSize: '12px' }}>
+            {academicYearStr}
+          </div>
+          <div style={{ fontWeight: 800, fontSize: '15px' }} dir="rtl">
+            {classData?.name || ''}
+          </div>
+          <div style={{ width: '90px' }}></div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '4px' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '24px' }}>
+            <span style={{ fontWeight: 700, fontSize: '13px' }}>{st.matricule || '-'}</span>
+            <span style={{ fontWeight: 700, fontSize: '12.5px' }} dir="rtl">متريكيل:</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '16px' }} dir="rtl">
+            <span style={{ fontWeight: 700, fontSize: '12.5px' }}>الاسم:</span>
+            <span style={{ fontWeight: 800, fontSize: '15px' }}>
+              {st.first_name || ''} {st.last_name || ''}
+            </span>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '36px', marginBottom: '5px', fontWeight: 700, fontSize: '12px' }}>
+          <span>Effectif</span>
+          <span>{students.length}</span>
+          <span dir="rtl">عدد الطلاب</span>
+        </div>
+
+        {/* 4. Bilingual Grades Matrix Table (Left: Note & Totals | Middle: Scores & Max/Min | Right: FR/AR Subjects & Vertical Pole) */}
+        <table className="tq-table">
+          <thead>
+            <tr>
+              <th style={{ width: '7.5%' }}>Note</th>
+              <th style={{ width: '8.5%' }}>مجموع<br />الدرجة</th>
+              <th style={{ width: '8%' }}>الدرجة</th>
+              <th style={{ width: '8.5%' }}>الدرجة<br />الصغرى</th>
+              <th style={{ width: '8.5%' }}>الدرجة<br />الكبرى</th>
+              <th style={{ width: '23%' }}>Les matières</th>
+              <th style={{ width: '29%' }}>المواد</th>
+              <th style={{ width: '7%' }}></th>
+            </tr>
+          </thead>
+          <tbody>
+            {groupedPoles.map(pole => {
+              const groupSum = pole.items.reduce((acc, item) => acc + (Number(stats.subjects[item.subj]) || 0), 0);
+              return pole.items.map((item, idx) => {
+                const val = Number(stats.subjects[item.subj]) || 0;
+                const maxScore = subjectMaxScores[item.subj] || 20;
+                const minPass = maxScore / 2;
+                return (
+                  <tr key={item.subj} className={idx === 0 ? 'tq-pole-start' : ''}>
+                    {idx === 0 && (
+                      <>
+                        <td
+                          rowSpan={pole.items.length}
+                          style={{ textAlign: 'center', fontWeight: 800, fontSize: '13px', verticalAlign: 'middle' }}
+                        >
+                          {fmtTqVal(groupSum, false, groupSum % 1 === 0 ? 0 : 1)}
+                        </td>
+                        <td
+                          rowSpan={pole.items.length}
+                          style={{ textAlign: 'center', fontWeight: 800, fontSize: '13px', verticalAlign: 'middle' }}
+                        >
+                          {fmtTqVal(groupSum, true, groupSum % 1 === 0 ? 0 : 1)}
+                        </td>
+                      </>
+                    )}
+                    <td style={{ textAlign: 'center', fontWeight: 700, fontSize: '12.5px' }}>
+                      {fmtTqVal(val, true, val % 1 === 0 ? 0 : 1)}
+                    </td>
+                    <td style={{ textAlign: 'center', fontWeight: 700, fontSize: '12.5px' }}>
+                      {fmtTqVal(minPass, true, minPass % 1 === 0 ? 0 : 1)}
+                    </td>
+                    <td style={{ textAlign: 'center', fontWeight: 700, fontSize: '12.5px' }}>
+                      {fmtTqVal(maxScore, true, 0)}
+                    </td>
+                    <td style={{ textAlign: 'center', fontWeight: 700, fontSize: '11.5px' }}>
+                      {item.meta.fr}
+                    </td>
+                    <td style={{ textAlign: 'right', fontWeight: 700, fontSize: '12.5px', paddingRight: '8px' }} dir="rtl">
+                      {item.meta.ar}
+                    </td>
+                    {idx === 0 && (
+                      <td rowSpan={pole.items.length} className="tq-pole-label">
+                        {pole.items[0].meta.poleLabel}
+                      </td>
+                    )}
+                  </tr>
+                );
+              });
+            })}
+
+            {groupedPoles.length === 0 && (
+              <tr>
+                <td colSpan={8} style={{ textAlign: 'center', padding: '16px', color: '#64748b' }}>
+                  Aucune note enregistrée pour cette période.
+                </td>
+              </tr>
+            )}
+
+            {/* Total Row */}
+            <tr className="tq-total-row">
+              <td style={{ textAlign: 'center', fontSize: '13px' }}>
+                {fmtTqVal(grandTotalPoints, false, grandTotalPoints % 1 === 0 ? 0 : 1)}
+              </td>
+              <td style={{ textAlign: 'center', fontSize: '13px' }}>
+                {fmtTqVal(grandTotalPoints, true, grandTotalPoints % 1 === 0 ? 0 : 1)}
+              </td>
+              <td colSpan={6} style={{ textAlign: 'center', fontSize: '13px' }}>
+                المجموع الكلي
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* 5. Footer: Résultat / Moyenne / Rang */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: '6px', gap: '8px' }}>
+          {/* Left: Resultat & Mention */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ fontWeight: 700, fontSize: '12px', lineHeight: 1.7 }}>
+              <div>Resultat</div>
+              <div>Mention</div>
+            </div>
+
+            <table className="tq-mini-table">
+              <tbody>
+                <tr>
+                  <td style={{ minWidth: '58px', backgroundColor: isAdmitted ? '#f0fdf4' : 'transparent' }}>Admis</td>
+                  <td style={{ minWidth: '52px', backgroundColor: isAdmitted ? '#f0fdf4' : 'transparent' }}>{isAdmitted ? 'ناجح' : ''}</td>
+                </tr>
+                <tr>
+                  <td style={{ backgroundColor: !isAdmitted ? '#fef2f2' : 'transparent' }}>Redoub</td>
+                  <td style={{ backgroundColor: !isAdmitted ? '#fef2f2' : 'transparent' }}>{!isAdmitted ? 'يعيد' : ''}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div style={{ fontWeight: 700, fontSize: '12px', lineHeight: 1.7, textAlign: 'right' }} dir="rtl">
+              <div>النتيجة</div>
+              <div>التقدير : <span style={{ fontWeight: 800 }}>{arMention}</span></div>
+            </div>
+          </div>
+
+          {/* Right: Moyenne & Rang */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ fontWeight: 700, fontSize: '12px', lineHeight: 1.7 }}>
+              <div>Moyenne</div>
+              <div>Rang</div>
+            </div>
+
+            <table className="tq-mini-table">
+              <tbody>
+                <tr>
+                  <td style={{ minWidth: '52px' }}>{fmtTqVal(stats.generalAverage, false, 2)}</td>
+                  <td style={{ minWidth: '52px' }}>{fmtTqVal(stats.generalAverage, true, 2)}</td>
+                </tr>
+                <tr>
+                  <td>{stats.rank}</td>
+                  <td>{toArDigits(stats.rank)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div style={{ fontWeight: 700, fontSize: '12px', lineHeight: 1.7, textAlign: 'right', paddingRight: '4px' }} dir="rtl">
+              <div>المعدل</div>
+              <div>الترتيب</div>
+            </div>
+          </div>
+        </div>
+
+        {/* 6. Stamp & Director Signature */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '14px', padding: '0 24px', minHeight: '62px' }}>
+          <div style={{ fontWeight: 700, fontSize: '12.5px' }}>
+            خاتم المدرسة
+          </div>
+
+          <div style={{ textAlign: 'center' }}>
+            {stampUrl && (
+              <img src={stampUrl} alt="Cachet" style={{ maxHeight: '64px', maxWidth: '145px', objectFit: 'contain' }} />
+            )}
+          </div>
+
+          <div style={{ textAlign: 'center', fontWeight: 700, fontSize: '12.5px' }}>
+            <div>مدير المدرسة</div>
+            {(schoolInfo?.studies_director_name || schoolInfo?.principal_name) && (
+              <div style={{ fontSize: '10.5px', marginTop: '14px', fontWeight: 700 }}>
+                {schoolInfo.studies_director_name || schoolInfo.principal_name}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 7. Bottom Date Line */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: '18px', fontWeight: 700, fontSize: '12px' }}>
+          <div>Fait a {cityFr} &nbsp;&nbsp; {todayFr}</div>
+          <div dir="rtl">{cityAr} : &nbsp;&nbsp; {toArDigits(getHijriDate())}</div>
+        </div>
+      </div>
+    );
   };
 
   const getArabicAppreciation = (note20: number) => {
@@ -2304,6 +2675,9 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
   return (
     <div className="bulletins-container">
       {filteredStudents.map((st, idx) => {
+        if (template === 'taalim_quran' || (isTaalimQuranSchool(schoolInfo) && template !== 'dar_tawhid')) {
+          return renderTaalimQuran(st);
+        }
         if (template === 'dar_tawhid' || (isDarTawhidSchool(schoolInfo) && template !== 'compact')) {
           return renderDarTawhid(st);
         }
