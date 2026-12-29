@@ -30,7 +30,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { getSubdomain, slugifySubdomain, getSchoolUrl } from './utils/subdomain';
 import { schoolUsesAffectation, KADY_SCHOOL_ID } from './utils/schoolConfig';
 import { sortClassesList } from './utils/classSort';
-import { sortStudentsList } from './utils/studentSort';
+import { sortStudentsList, sortStudentsByLastName } from './utils/studentSort';
 import { formatPhoneNumber } from './utils/formatPhone';
 import { formatLocalizedNum, formatLocalizedDate, localizeDigits } from './utils/arabicDigits';
 import { sanitizeText, sanitizeAmount, sanitizeFormData, sanitizeObject } from './lib/security';
@@ -3433,7 +3433,7 @@ function App() {
     doc.text(`Bareme : /${activeEvaluation.max_score || 20}`, pageWidth - 14, 45, { align: "right" });
 
     // Table
-    const classStudents = studentsData.filter(s => s.class_id === activeEvaluation.class_id);
+    const classStudents = sortStudentsByLastName(studentsData.filter(s => s.class_id === activeEvaluation.class_id));
     const tableRows = classStudents.map((st, index) => {
       const g = gradesInput[st.id] || { score: '', comment: '' };
       return [
@@ -7563,7 +7563,7 @@ function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {studentsData.filter(s => s.class_id === activeEvaluation.class_id).map((student, index) => (
+                    {sortStudentsByLastName(studentsData.filter(s => s.class_id === activeEvaluation.class_id)).map((student, index) => (
                       <tr key={student.id} style={{ borderBottom: '1px solid #eee', background: '#fff', color: '#333' }}>
                         <td style={{ padding: '8px 4px', borderRight: '1px solid #eee', textAlign: 'center' }}><input type="checkbox" /></td>
                         <td style={{ padding: '8px', borderRight: '1px solid #eee', fontWeight: 'bold' }}>{student.matricule || `MAT-${student.id.substring(0, 4)}`}</td>
