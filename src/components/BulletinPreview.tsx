@@ -235,15 +235,103 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
     return rank === 1 ? "1er" : rank + "e";
   };
 
-  const getTeacherName = (subject: string) => {
-    if (!schedules || schedules.length === 0) return '';
-    const normSubj = String(subject || '').trim().toLowerCase();
-    const sched = schedules.find(
-      s => s.class_id === classData?.id && String(s.subject || '').trim().toLowerCase() === normSubj
-    );
-    if (sched && sched.teachers) {
-      return `${sched.teachers.first_name || ''} ${sched.teachers.last_name || ''}`.trim();
+  const normalizeSubjectKey = (val: string) =>
+    String(val || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const getCanonicalSubjectGroup = (val: string) => {
+    const k = normalizeSubjectKey(val);
+    if (!k) return '';
+    if (k.includes('francais') || k === 'fr' || k.includes('orthographe') || k.includes('expression') || k.includes('dictee') || k.includes('lecture')) return 'francais';
+    if (k.includes('math')) return 'maths';
+    if (k === 'hg' || k.includes('histoire') || k.includes('geographie')) return 'hg';
+    if (k === 'pc' || k.includes('physique') || k.includes('chimie')) return 'physique';
+    if (k === 'svt' || k.includes('sciences de la vie') || k === 'sciences naturelles' || k === 'biologie') return 'svt';
+    if (k.includes('anglais')) return 'anglais';
+    if (k === 'lv2' || k.includes('espagnol') || k.includes('allemand')) return 'lv2';
+    if (k === 'eps' || k.includes('sport') || k.includes('education physique')) return 'eps';
+    if (k.includes('edhc') || k.includes('civique')) return 'edhc';
+    if (k.includes('philosophie') || k === 'philo') return 'philo';
+    if (k.includes('conduite')) return 'conduite';
+    if (k.includes('informatique') || k === 'tic' || k === 'tice') return 'informatique';
+    if (k.includes('coran')) return 'coran';
+    if (k.includes('hadith')) return 'hadith';
+    if (k.includes('fiqh') || k.includes('jurisprudence')) return 'fiqh';
+    if (k.includes('tawhid') || k.includes('unicite')) return 'tawhid';
+    if (k.includes('arabe')) return 'arabe';
+    return k;
+  };
+
+  const resolveScheduleTeacherName = (sched: any) => {
+    if (!sched) return '';
+    if (sched.teachers) {
+      const n = `${sched.teachers.first_name || ''} ${sched.teachers.last_name || ''}`.trim();
+      if (n) return n;
     }
+    if (sched.teacher_id && teachers && teachers.length > 0) {
+      const found = teachers.find(t => t.id === sched.teacher_id);
+      if (found) return `${found.first_name || ''} ${found.last_name || ''}`.trim();
+    }
+    return '';
+  };
+
+  const getTeacherName = (subject: string) => {
+    const normSubj = normalizeSubjectKey(subject);
+    const canonSubj = getCanonicalSubjectGroup(subject);
+    if (!normSubj) return '';
+
+    const classScheds = (schedules || []).filter(s => s.class_id === classData?.id);
+
+    // 1a. Correspondance exacte dans l'emploi du temps de la classe
+    const exactSched = classScheds.find(s => normalizeSubjectKey(s.subject) === normSubj);
+    const exactName = resolveScheduleTeacherName(exactSched);
+    if (exactName) return exactName;
+
+    // 1b. Correspondance par alias/matière dans l'emploi du temps de la classe (ex: Français <-> COMPO_FRANCAIS)
+    const aliasSched = classScheds.find(s => {
+      const sc = getCanonicalSubjectGroup(s.subject);
+      return sc && canonSubj && sc === canonSubj;
+    });
+    const aliasName = resolveScheduleTeacherName(aliasSched);
+    if (aliasName) return aliasName;
+
+    // 2. Fallback sur la liste des professeurs de l'établissement (champ subject)
+    if (teachers && teachers.length > 0) {
+      const classTeacherIds = new Set(classScheds.map(s => s.teacher_id).filter(Boolean));
+      const rankCandidate = (t: any) => {
+        if (t.id === classData?.principal_teacher_id) return 2;
+        if (classTeacherIds.has(t.id)) return 1;
+        return 0;
+      };
+
+      const splitSubjects = (raw: string) =>
+        String(raw || '').split(/[,;/|]+/).map(part => part.trim()).filter(Boolean);
+
+      const exactMatches = teachers.filter(t =>
+        splitSubjects(t.subject).some(ts => normalizeSubjectKey(ts) === normSubj)
+      );
+      if (exactMatches.length > 0) {
+        exactMatches.sort((a, b) => rankCandidate(b) - rankCandidate(a));
+        return `${exactMatches[0].first_name || ''} ${exactMatches[0].last_name || ''}`.trim();
+      }
+
+      const aliasMatches = teachers.filter(t =>
+        splitSubjects(t.subject).some(ts => {
+          const tc = getCanonicalSubjectGroup(ts);
+          return tc && canonSubj && tc === canonSubj;
+        })
+      );
+      if (aliasMatches.length > 0) {
+        aliasMatches.sort((a, b) => rankCandidate(b) - rankCandidate(a));
+        return `${aliasMatches[0].first_name || ''} ${aliasMatches[0].last_name || ''}`.trim();
+      }
+    }
+
     return '';
   };
 
@@ -429,7 +517,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
             {getAppreciation(val, maxScore)}
           </td>
           <td style={{ textAlign: 'left', paddingLeft: '5px', fontSize: '9.5px', textTransform: 'uppercase' }}>
-            {showTeacherNames ? teacherName : ''}
+            {teacherName}
           </td>
           <td></td>
         </tr>

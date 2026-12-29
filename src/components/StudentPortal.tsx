@@ -26,6 +26,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
   const [activeTab, setActiveTab] = useState<'children' | 'grades' | 'schedule' | 'scolarite'>(isParent ? 'children' : 'grades');
   const [selectedPeriod, setSelectedPeriod] = useState<string>('Trimestre 1');
   const [schedules, setSchedules] = useState<any[]>([]);
+  const [teachers, setTeachers] = useState<any[]>([]);
   const [evaluations, setEvaluations] = useState<any[]>([]);
   const [grades, setGrades] = useState<any[]>([]);
   const [classSubjects, setClassSubjects] = useState<any[]>([]);
@@ -157,6 +158,9 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
             ? false
             : ((set?.show_affecte_receipt !== undefined && set?.show_affecte_receipt !== null) ? set.show_affecte_receipt : true)
         });
+        // Teachers of the school for bulletin teacher names
+        const { data: tList } = await supabase.from('teachers').select('id, first_name, last_name, subject').eq('school_id', targetStudent.school_id);
+        if (tList) setTeachers(tList);
       }
 
       // Class Subjects Coefficients
@@ -551,6 +555,7 @@ export default function StudentPortal({ student, onLogout }: { student: any; onL
                   schoolInfo={settings}
                   classSubjects={classSubjects}
                   schedules={schedules}
+                  teachers={teachers}
                   targetStudentId={selectedStudent?.id}
                 />
               </div>
