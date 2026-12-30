@@ -1705,16 +1705,6 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
     return 'GENERAL';
   };
 
-  const toArDigits = (val: any): string => {
-    if (val === null || val === undefined || val === '') return '-';
-    const str = String(val);
-    const arMap: Record<string, string> = {
-      '0': '٠', '1': '١', '2': '٢', '3': '٣', '4': '٤',
-      '5': '٥', '6': '٦', '7': '٧', '8': '٨', '9': '٩'
-    };
-    return str.replace(/[0-9]/g, d => arMap[d] || d);
-  };
-
   const renderModern = (st: any) => {
     const stats = studentStats[st.id];
     const studentSubjs = subjects.filter(s => stats.subjects[s] !== undefined);

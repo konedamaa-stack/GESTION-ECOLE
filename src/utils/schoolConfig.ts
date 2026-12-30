@@ -17,6 +17,7 @@ export const NO_AFFECTATION_SCHOOL_IDS = new Set([
 
 export const NO_AFFECTATION_SUBDOMAINS = new Set([
   'quran',
+  'taalimquran',
   'arqam',
   'raya1',
   'raya2',
@@ -36,6 +37,8 @@ export function schoolUsesAffectation(school?: any): boolean {
   const rawName = `${school.school_name || ''} ${school.name || ''}`.toLowerCase();
   if (
     rawName.includes('مركز تعليم القرآن') ||
+    rawName.includes('taalim') ||
+    rawName.includes("centre d'enseignement coranique") ||
     rawName.includes('dar al-arqam') ||
     rawName.includes('راية الاسلام') ||
     rawName.includes('راية الإسلام') ||
