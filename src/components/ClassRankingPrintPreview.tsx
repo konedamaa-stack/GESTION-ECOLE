@@ -98,8 +98,8 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
     if (avg === null) return '-';
     if (useArabic) {
       if (avg >= 16) return 'ممتاز';
-      if (avg >= 14) return 'جيد';
-      if (avg >= 12) return 'مستحسن';
+      if (avg >= 14) return 'جيد جداً';
+      if (avg >= 12) return 'جيد';
       if (avg >= 10) return 'مقبول';
       if (avg >= 8) return 'غير كاف';
       if (avg >= 5) return 'ضعيف';

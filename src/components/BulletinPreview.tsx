@@ -16,17 +16,17 @@ interface BulletinPreviewProps {
   targetStudentId?: string | null;
 }
 
-export const BulletinPreview: React.FC<BulletinPreviewProps> = ({ 
-  classData, 
-  students, 
-  evaluations, 
-  grades, 
-  period, 
-  schoolInfo, 
-  classSubjects, 
-  schedules, 
+export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
+  classData,
+  students,
+  evaluations,
+  grades,
+  period,
+  schoolInfo,
+  classSubjects,
+  schedules,
   teachers,
-  targetStudentId 
+  targetStudentId
 }) => {
   const { i18n } = useTranslation();
   const isAr = i18n.language.startsWith('ar');
@@ -140,7 +140,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
   };
 
   const studentStats: Record<string, any> = {};
-  
+
   students.forEach(st => {
     studentStats[st.id] = {
       student: st,
@@ -170,9 +170,9 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
           const max = ev?.max_score || 20;
           return acc + (curr.score / max * subjectMaxScore);
         }, 0);
-        
+
         const avg = sumNormalized / studentSubjectGrades.length;
-        
+
         studentStats[st.id].subjects[subject] = avg;
         const avg20 = (avg / subjectMaxScore) * 20;
         studentStats[st.id].totalWeightedScore += (avg20 * coef);
@@ -222,8 +222,8 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
   const getAppreciation = (note: number, subjectMaxScore = 20) => {
     const note20 = (note / subjectMaxScore) * 20;
     if (note20 >= 16) return isAr ? "ممتاز" : "Très Bien";
-    if (note20 >= 14) return isAr ? "جيد" : "Bien";
-    if (note20 >= 12) return isAr ? "مستحسن" : "Assez Bien";
+    if (note20 >= 14) return isAr ? "جيد جداً" : "Bien";
+    if (note20 >= 12) return isAr ? "جيد" : "Assez Bien";
     if (note20 >= 10) return isAr ? "مقبول" : "Passable";
     if (note20 >= 8) return isAr ? "غير كاف" : "Insuffisant";
     if (note20 >= 5) return isAr ? "ضعيف" : "Faible";
@@ -967,16 +967,16 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
       const sRank = subjectRanks[s]?.[st.id];
       const teacherName = getTeacherName(s);
       const maxScore = subjectMaxScores[s] || 20;
-      
+
       return (
         <tr key={s}>
-          <td style={{textAlign: isAr ? 'right' : 'left', paddingLeft: isAr ? '0' : '8px', paddingRight: isAr ? '8px' : '0', fontWeight: 'bold'}}>{translateBulletinWord(s)}</td>
+          <td style={{ textAlign: isAr ? 'right' : 'left', paddingLeft: isAr ? '0' : '8px', paddingRight: isAr ? '8px' : '0', fontWeight: 'bold' }}>{translateBulletinWord(s)}</td>
           <td>{formatNum(val, 1)}{maxScore !== 20 ? ' /' + maxScore : ''}</td>
           <td>{formatNum(coef, 0)}</td>
           <td>{formatNum(total, 1)}{maxScore !== 20 ? ' /' + (maxScore * coef) : ''}</td>
           {showRank && <td>{sRank ? getRankStr(sRank) : '-'}</td>}
           <td>{getAppreciation(val, maxScore)}</td>
-          {showTeacherNames && <td style={{fontSize: '0.75rem', color: '#334155'}}>{teacherName}</td>}
+          {showTeacherNames && <td style={{ fontSize: '0.75rem', color: '#334155' }}>{teacherName}</td>}
           <td></td>
         </tr>
       );
@@ -993,13 +993,13 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
           {group.map(renderSubjectRow)}
           {title !== 'AUTRES' && (
             <tr className="bulletin-group-header">
-              <td colSpan={colSpanLeft} style={{fontWeight: 'bold', textAlign: 'center', backgroundColor: '#dcfce7'}}>
+              <td colSpan={colSpanLeft} style={{ fontWeight: 'bold', textAlign: 'center', backgroundColor: '#dcfce7' }}>
                 {isAr ? 'حصيلة ' + translateBulletinWord(title) : 'BILANS ' + title.toUpperCase()}
               </td>
-              <td style={{fontWeight: 'bold', textAlign: 'center', backgroundColor: '#dcfce7'}}>
+              <td style={{ fontWeight: 'bold', textAlign: 'center', backgroundColor: '#dcfce7' }}>
                 {formatNum(tMoy, 1)}
               </td>
-              <td colSpan={colSpanRight} style={{backgroundColor: '#dcfce7'}}></td>
+              <td colSpan={colSpanRight} style={{ backgroundColor: '#dcfce7' }}></td>
             </tr>
           )}
         </React.Fragment>
@@ -1011,39 +1011,39 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
         {/* 1. Header Row */}
         <div className="bulletin-classic-header">
           <div className="header-left">
-            {ministryText}<br/>
+            {ministryText}<br />
             <strong>{drenText ? `DREN ${drenText.toUpperCase()}` : ''}</strong>
           </div>
           <div className="header-center">
-            <h2 style={{color: brandColor}}>{customTitle.toUpperCase()}</h2>
+            <h2 style={{ color: brandColor }}>{customTitle.toUpperCase()}</h2>
             <h3>{period || '3ème Trimestre'}</h3>
           </div>
           <div className="header-right">
-            {translateBulletinWord("Année Scolaire")}<br/>
+            {translateBulletinWord("Année Scolaire")}<br />
             <strong>{localizeDigits(schoolInfo?.academic_year || `${new Date().getFullYear() - 1} - ${new Date().getFullYear()}`, isAr)}</strong>
           </div>
         </div>
 
         {/* 2. School Info */}
-        <div className="bulletin-classic-school" style={{borderColor: brandColor}}>
+        <div className="bulletin-classic-school" style={{ borderColor: brandColor }}>
           <div className="school-logo">
-            <img 
-              src={schoolInfo?.logo_url || '/logo-coran.jpg'} 
-              alt="Logo" 
-              style={{width: '75px', height: '75px', borderRadius: '50%', objectFit: 'contain'}} 
+            <img
+              src={schoolInfo?.logo_url || '/logo-coran.jpg'}
+              alt="Logo"
+              style={{ width: '75px', height: '75px', borderRadius: '50%', objectFit: 'contain' }}
               onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo-coran.jpg'; }}
             />
           </div>
           <div className="school-details">
             <p>{translateBulletinWord("Etablissement")}: <strong>{(schoolInfo?.school_name || schoolInfo?.name || "ÉTABLISSEMENT SCOLAIRE").toUpperCase()}</strong></p>
-            <div style={{display: 'flex', gap: '30px', marginTop: '6px', fontSize: '0.8rem'}}>
+            <div style={{ display: 'flex', gap: '30px', marginTop: '6px', fontSize: '0.8rem' }}>
               <p>{translateBulletinWord("Adresse Postale")}: <strong>{schoolInfo?.address || drenText}</strong></p>
               <p>{translateBulletinWord("Telephone")}: <strong>{localizeDigits(schoolInfo?.phone || '-', isAr)}</strong></p>
             </div>
           </div>
           <div className="school-statut">
             {showPhoto && st.photo_url ? (
-              <img src={st.photo_url} alt="Élève" style={{width: '55px', height: '65px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #ccc'}} />
+              <img src={st.photo_url} alt="Élève" style={{ width: '55px', height: '65px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #ccc' }} />
             ) : null}
             <div>
               <p>Code: <strong>{localizeDigits(schoolInfo?.code || (schoolInfo?.id ? String(schoolInfo.id).substring(0, 6).toUpperCase() : '198192'), isAr)}</strong></p>
@@ -1053,7 +1053,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
         </div>
 
         {/* 3. Student Info */}
-        <div className="bulletin-classic-student" style={{borderColor: brandColor}}>
+        <div className="bulletin-classic-student" style={{ borderColor: brandColor }}>
           <div className="student-profile-header">
             <span className="student-fullname">{st.first_name?.toUpperCase()} {st.last_name?.toUpperCase()}</span>
             <span>Sexe: <strong>{st.gender || 'F'}</strong></span>
@@ -1063,7 +1063,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
             )}
           </div>
           <div className="student-profile-grid">
-            <div>{translateBulletinWord("Matricule")}: <strong>{localizeDigits(st.matricule || st.id.substring(0,8).toUpperCase(), isAr)}</strong></div>
+            <div>{translateBulletinWord("Matricule")}: <strong>{localizeDigits(st.matricule || st.id.substring(0, 8).toUpperCase(), isAr)}</strong></div>
             <div>{translateBulletinWord("Né(e) le")}: <strong>{st.birth_date ? localizeDigits(new Date(st.birth_date).toLocaleDateString(isAr ? 'ar-EG' : 'fr-FR'), isAr) : '-'}</strong></div>
             <div>{translateBulletinWord("Lieu de Naissance")}: <strong>{st.birth_place || '-'}</strong></div>
             <div>{translateBulletinWord("Classe")}: <strong>{classData?.name || '-'}</strong></div>
@@ -1075,26 +1075,26 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
         {/* 4. Grades Table */}
         <table className="bulletin-classic-table">
           <thead>
-            <tr style={{backgroundColor: '#f8fafc'}}>
-              <th style={{width: '24%'}}>{translateBulletinWord("DISCIPLINES")}</th>
-              <th style={{width: '8%'}}>{translateBulletinWord("MOY")}</th>
-              <th style={{width: '7%'}}>{translateBulletinWord("COEF")}</th>
-              <th style={{width: '9%'}}>{translateBulletinWord("Total")}</th>
-              {showRank && <th style={{width: '7%'}}>{translateBulletinWord("RANG")}</th>}
-              <th style={{width: '18%'}}>{translateBulletinWord("Appréciations")}</th>
-              {showTeacherNames && <th style={{width: '17%'}}>{translateBulletinWord("PROFESSEUR")}</th>}
-              <th style={{width: '10%'}}>{translateBulletinWord("SIGNATURE")}</th>
+            <tr style={{ backgroundColor: '#f8fafc' }}>
+              <th style={{ width: '24%' }}>{translateBulletinWord("DISCIPLINES")}</th>
+              <th style={{ width: '8%' }}>{translateBulletinWord("MOY")}</th>
+              <th style={{ width: '7%' }}>{translateBulletinWord("COEF")}</th>
+              <th style={{ width: '9%' }}>{translateBulletinWord("Total")}</th>
+              {showRank && <th style={{ width: '7%' }}>{translateBulletinWord("RANG")}</th>}
+              <th style={{ width: '18%' }}>{translateBulletinWord("Appréciations")}</th>
+              {showTeacherNames && <th style={{ width: '17%' }}>{translateBulletinWord("PROFESSEUR")}</th>}
+              <th style={{ width: '10%' }}>{translateBulletinWord("SIGNATURE")}</th>
             </tr>
           </thead>
           <tbody>
             {renderGroup('LETTRES', lettres)}
             {renderGroup('SCIENCES', sciences)}
             {renderGroup('AUTRES', autres)}
-            
+
             <tr className="bulletin-classic-totaux">
-              <td colSpan={2} style={{fontWeight: 'bold', textTransform: 'uppercase'}}>TOTAUX</td>
-              <td style={{fontWeight: 'bold'}}>{formatNum(stats.totalSubjectCoefs, 0)}</td>
-              <td style={{fontWeight: 'bold'}}>{formatNum(stats.totalWeightedScore, 1)}</td>
+              <td colSpan={2} style={{ fontWeight: 'bold', textTransform: 'uppercase' }}>TOTAUX</td>
+              <td style={{ fontWeight: 'bold' }}>{formatNum(stats.totalSubjectCoefs, 0)}</td>
+              <td style={{ fontWeight: 'bold' }}>{formatNum(stats.totalWeightedScore, 1)}</td>
               <td colSpan={(showRank ? 1 : 0) + 1 + (showTeacherNames ? 1 : 0) + 1}></td>
             </tr>
           </tbody>
@@ -1104,50 +1104,50 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
         <table className="bulletin-classic-table bulletin-classic-bottom-table">
           <tbody>
             <tr>
-              <td style={{width: '38%', verticalAlign: 'top', padding: 0}}>
-                <table style={{width: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.78rem'}}>
+              <td style={{ width: '38%', verticalAlign: 'top', padding: 0 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.78rem' }}>
                   <thead>
                     <tr>
-                      <th style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', width: '33%'}}>Trimestre 1</th>
-                      <th style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', width: '33%'}}>Trimestre 2</th>
-                      <th style={{border: 'none', borderBottom: '1px solid black', width: '34%'}}>Trimestre 3</th>
+                      <th style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', width: '33%' }}>Trimestre 1</th>
+                      <th style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', width: '33%' }}>Trimestre 2</th>
+                      <th style={{ border: 'none', borderBottom: '1px solid black', width: '34%' }}>Trimestre 3</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', textAlign: 'center'}}>Moy: <strong>{period === '1er Trimestre' ? formatNum(stats.generalAverage, 2) : '-'}</strong></td>
-                      <td style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', textAlign: 'center'}}>Moy: <strong>{period === '2ème Trimestre' ? formatNum(stats.generalAverage, 2) : '-'}</strong></td>
-                      <td style={{border: 'none', borderBottom: '1px solid black', textAlign: 'center'}}>Moy: <strong>{period === '3ème Trimestre' ? formatNum(stats.generalAverage, 2) : '-'}</strong></td>
+                      <td style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', textAlign: 'center' }}>Moy: <strong>{period === '1er Trimestre' ? formatNum(stats.generalAverage, 2) : '-'}</strong></td>
+                      <td style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', textAlign: 'center' }}>Moy: <strong>{period === '2ème Trimestre' ? formatNum(stats.generalAverage, 2) : '-'}</strong></td>
+                      <td style={{ border: 'none', borderBottom: '1px solid black', textAlign: 'center' }}>Moy: <strong>{period === '3ème Trimestre' ? formatNum(stats.generalAverage, 2) : '-'}</strong></td>
                     </tr>
                     {showRank && (
                       <tr>
-                        <td style={{border: 'none', borderRight: '1px solid black', textAlign: 'center'}}>Rang: <strong>{period === '1er Trimestre' ? getRankStr(stats.rank) : '-'}</strong></td>
-                        <td style={{border: 'none', borderRight: '1px solid black', textAlign: 'center'}}>Rang: <strong>{period === '2ème Trimestre' ? getRankStr(stats.rank) : '-'}</strong></td>
-                        <td style={{border: 'none', textAlign: 'center'}}>Rang: <strong>{period === '3ème Trimestre' ? getRankStr(stats.rank) : '-'}</strong></td>
+                        <td style={{ border: 'none', borderRight: '1px solid black', textAlign: 'center' }}>Rang: <strong>{period === '1er Trimestre' ? getRankStr(stats.rank) : '-'}</strong></td>
+                        <td style={{ border: 'none', borderRight: '1px solid black', textAlign: 'center' }}>Rang: <strong>{period === '2ème Trimestre' ? getRankStr(stats.rank) : '-'}</strong></td>
+                        <td style={{ border: 'none', textAlign: 'center' }}>Rang: <strong>{period === '3ème Trimestre' ? getRankStr(stats.rank) : '-'}</strong></td>
                       </tr>
                     )}
                   </tbody>
                 </table>
               </td>
-              <td style={{width: '32%', textAlign: 'center', verticalAlign: 'middle', borderLeft: '2px solid black', borderRight: '2px solid black', padding: '6px', backgroundColor: '#f8fafc'}}>
-                <p style={{fontWeight: 'bold', marginBottom: '4px', fontSize: '0.85rem'}}>Moyenne {period.includes('3ème') ? 'annuelle' : 'trimestrielle'}</p>
-                <p style={{fontSize: '1.5rem', fontWeight: 'bold', margin: '4px 0', color: brandColor}}>{formatNum(stats.generalAverage, 2)} /20</p>
-                {showRank && <p style={{margin: 0}}>Rang: <strong style={{fontSize: '1.1rem'}}>{getRankStr(stats.rank)}</strong></p>}
+              <td style={{ width: '32%', textAlign: 'center', verticalAlign: 'middle', borderLeft: '2px solid black', borderRight: '2px solid black', padding: '6px', backgroundColor: '#f8fafc' }}>
+                <p style={{ fontWeight: 'bold', marginBottom: '4px', fontSize: '0.85rem' }}>Moyenne {period.includes('3ème') ? 'annuelle' : 'trimestrielle'}</p>
+                <p style={{ fontSize: '1.5rem', fontWeight: 'bold', margin: '4px 0', color: brandColor }}>{formatNum(stats.generalAverage, 2)} /20</p>
+                {showRank && <p style={{ margin: 0 }}>Rang: <strong style={{ fontSize: '1.1rem' }}>{getRankStr(stats.rank)}</strong></p>}
               </td>
-              <td style={{width: '30%', verticalAlign: 'top', padding: 0}}>
+              <td style={{ width: '30%', verticalAlign: 'top', padding: 0 }}>
                 {showClassStats ? (
-                  <table style={{width: '100%', height: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.78rem'}}>
+                  <table style={{ width: '100%', height: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.78rem' }}>
                     <thead>
-                      <tr><th colSpan={2} style={{border: 'none', borderBottom: '1px solid black'}}>Résultat de la Classe</th></tr>
+                      <tr><th colSpan={2} style={{ border: 'none', borderBottom: '1px solid black' }}>Résultat de la Classe</th></tr>
                     </thead>
                     <tbody>
-                      <tr><td style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', padding: '2px 4px'}}>Moyenne</td><td style={{border: 'none', borderBottom: '1px solid black', textAlign: 'center', fontWeight: 'bold'}}>{formatNum(classAvg, 2)}</td></tr>
-                      <tr><td style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', padding: '2px 4px'}}>Min</td><td style={{border: 'none', borderBottom: '1px solid black', textAlign: 'center'}}>{formatNum(classMin, 2)}</td></tr>
-                      <tr><td style={{border: 'none', borderRight: '1px solid black', padding: '2px 4px'}}>Max</td><td style={{border: 'none', textAlign: 'center'}}>{formatNum(classMax, 2)}</td></tr>
+                      <tr><td style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', padding: '2px 4px' }}>Moyenne</td><td style={{ border: 'none', borderBottom: '1px solid black', textAlign: 'center', fontWeight: 'bold' }}>{formatNum(classAvg, 2)}</td></tr>
+                      <tr><td style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', padding: '2px 4px' }}>Min</td><td style={{ border: 'none', borderBottom: '1px solid black', textAlign: 'center' }}>{formatNum(classMin, 2)}</td></tr>
+                      <tr><td style={{ border: 'none', borderRight: '1px solid black', padding: '2px 4px' }}>Max</td><td style={{ border: 'none', textAlign: 'center' }}>{formatNum(classMax, 2)}</td></tr>
                     </tbody>
                   </table>
                 ) : (
-                  <div style={{padding: '10px', textAlign: 'center', fontSize: '0.8rem', color: '#64748b'}}>Statistiques masquées</div>
+                  <div style={{ padding: '10px', textAlign: 'center', fontSize: '0.8rem', color: '#64748b' }}>Statistiques masquées</div>
                 )}
               </td>
             </tr>
@@ -1156,62 +1156,62 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
 
         {/* 6. Signatures & Honor Roll Box */}
         {showSignatures && (
-          <table className="bulletin-classic-table bulletin-classic-bottom-table" style={{borderTop: 'none'}}>
+          <table className="bulletin-classic-table bulletin-classic-bottom-table" style={{ borderTop: 'none' }}>
             <tbody>
               <tr>
-                <td style={{width: '38%', verticalAlign: 'top', padding: 0}}>
+                <td style={{ width: '38%', verticalAlign: 'top', padding: 0 }}>
                   {showHonorRoll ? (
-                    <table style={{width: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.72rem'}}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.72rem' }}>
                       <thead>
                         <tr>
-                          <th style={{border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '2px'}}>Distinctions & Mentions</th>
+                          <th style={{ border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '2px' }}>Distinctions & Mentions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        <tr style={{backgroundColor: stats.generalAverage >= 14 ? '#dcfce7' : 'transparent'}}>
-                          <td style={{border: 'none', borderBottom: '1px solid black', padding: '2px 6px'}}>Tableau d'honneur + félicitations {stats.generalAverage >= 16 ? '⭐' : ''}</td>
+                        <tr style={{ backgroundColor: stats.generalAverage >= 14 ? '#dcfce7' : 'transparent' }}>
+                          <td style={{ border: 'none', borderBottom: '1px solid black', padding: '2px 6px' }}>Tableau d'honneur + félicitations {stats.generalAverage >= 16 ? '⭐' : ''}</td>
                         </tr>
-                        <tr style={{backgroundColor: stats.generalAverage >= 12 && stats.generalAverage < 14 ? '#dcfce7' : 'transparent'}}>
-                          <td style={{border: 'none', borderBottom: '1px solid black', padding: '2px 6px'}}>Tableau d'honneur + Encouragement</td>
+                        <tr style={{ backgroundColor: stats.generalAverage >= 12 && stats.generalAverage < 14 ? '#dcfce7' : 'transparent' }}>
+                          <td style={{ border: 'none', borderBottom: '1px solid black', padding: '2px 6px' }}>Tableau d'honneur + Encouragement</td>
                         </tr>
-                        <tr style={{backgroundColor: stats.generalAverage >= 10 && stats.generalAverage < 12 ? '#f1f5f9' : 'transparent'}}>
-                          <td style={{border: 'none', borderBottom: '1px solid black', padding: '2px 6px'}}>Tableau d'honneur</td>
+                        <tr style={{ backgroundColor: stats.generalAverage >= 10 && stats.generalAverage < 12 ? '#f1f5f9' : 'transparent' }}>
+                          <td style={{ border: 'none', borderBottom: '1px solid black', padding: '2px 6px' }}>Tableau d'honneur</td>
                         </tr>
-                        <tr><td style={{border: 'none', borderBottom: '1px solid black', padding: '2px 6px', fontWeight: 'bold', backgroundColor: '#f8fafc'}}>SANCTION</td></tr>
-                        <tr><td style={{border: 'none', borderBottom: '1px solid black', padding: '2px 6px'}}>Avertissement travail</td></tr>
-                        <tr><td style={{border: 'none', padding: '2px 6px'}}>Blâme conduite</td></tr>
+                        <tr><td style={{ border: 'none', borderBottom: '1px solid black', padding: '2px 6px', fontWeight: 'bold', backgroundColor: '#f8fafc' }}>SANCTION</td></tr>
+                        <tr><td style={{ border: 'none', borderBottom: '1px solid black', padding: '2px 6px' }}>Avertissement travail</td></tr>
+                        <tr><td style={{ border: 'none', padding: '2px 6px' }}>Blâme conduite</td></tr>
                       </tbody>
                     </table>
                   ) : (
-                    <div style={{padding: '12px', fontSize: '0.75rem', color: '#64748b'}}>Appréciation globale : <strong>{getAppreciation(stats.generalAverage, 20)}</strong></div>
+                    <div style={{ padding: '12px', fontSize: '0.75rem', color: '#64748b' }}>Appréciation globale : <strong>{getAppreciation(stats.generalAverage, 20)}</strong></div>
                   )}
                 </td>
-                <td style={{width: '32%', textAlign: 'center', verticalAlign: 'top', padding: '6px', borderLeft: '2px solid black', borderRight: '2px solid black'}}>
-                  <p style={{fontWeight: 'bold', textDecoration: 'underline', marginBottom: '8px', fontSize: '0.85rem'}}>Décision de fin d'année</p>
-                  <p style={{marginBottom: '6px', fontSize: '0.8rem'}}>Admis(e) en classe supérieure</p>
-                  <p style={{fontSize: '0.75rem', fontStyle: 'italic', color: '#64748b', marginBottom: '24px'}}>Observations</p>
-                  <p style={{fontWeight: 'bold', fontSize: '0.8rem', margin: 0}}>Professeur principal</p>
+                <td style={{ width: '32%', textAlign: 'center', verticalAlign: 'top', padding: '6px', borderLeft: '2px solid black', borderRight: '2px solid black' }}>
+                  <p style={{ fontWeight: 'bold', textDecoration: 'underline', marginBottom: '8px', fontSize: '0.85rem' }}>Décision de fin d'année</p>
+                  <p style={{ marginBottom: '6px', fontSize: '0.8rem' }}>Admis(e) en classe supérieure</p>
+                  <p style={{ fontSize: '0.75rem', fontStyle: 'italic', color: '#64748b', marginBottom: '24px' }}>Observations</p>
+                  <p style={{ fontWeight: 'bold', fontSize: '0.8rem', margin: 0 }}>Professeur principal</p>
                 </td>
-                <td style={{width: '30%', textAlign: 'center', verticalAlign: 'top', padding: '6px', position: 'relative'}}>
-                  <div style={{display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between'}}>
+                <td style={{ width: '30%', textAlign: 'center', verticalAlign: 'top', padding: '6px', position: 'relative' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between' }}>
                     <div>
-                      <p style={{fontWeight: 'bold', fontSize: '0.82rem', margin: '0 0 2px 0'}}>Chef d'établissement</p>
+                      <p style={{ fontWeight: 'bold', fontSize: '0.82rem', margin: '0 0 2px 0' }}>Chef d'établissement</p>
                     </div>
-                    
-                    <div style={{margin: '10px 0'}}>
-                      <p style={{fontSize: '0.75rem', margin: 0}}>Fait à {schoolInfo?.city || drenText}, le :</p>
-                      <p style={{fontWeight: 'bold', fontSize: '0.8rem', marginTop: '2px'}}>{localizeDigits(new Date().toLocaleDateString(isAr ? 'ar-EG' : 'fr-FR'), isAr)}</p>
+
+                    <div style={{ margin: '10px 0' }}>
+                      <p style={{ fontSize: '0.75rem', margin: 0 }}>Fait à {schoolInfo?.city || drenText}, le :</p>
+                      <p style={{ fontWeight: 'bold', fontSize: '0.8rem', marginTop: '2px' }}>{localizeDigits(new Date().toLocaleDateString(isAr ? 'ar-EG' : 'fr-FR'), isAr)}</p>
                     </div>
 
                     {stampUrl && (
-                      <div style={{margin: '4px 0'}}>
-                        <img src={stampUrl} alt="Cachet" style={{maxHeight: '45px', maxWidth: '100px', objectFit: 'contain', opacity: 0.85}} />
+                      <div style={{ margin: '4px 0' }}>
+                        <img src={stampUrl} alt="Cachet" style={{ maxHeight: '45px', maxWidth: '100px', objectFit: 'contain', opacity: 0.85 }} />
                       </div>
                     )}
 
                     <div>
-                      <p style={{fontWeight: 'bold', fontSize: '0.8rem', margin: '0 0 2px 0'}}>Le Directeur des Etudes</p>
-                      <p style={{fontSize: '0.82rem', fontWeight: 'bold', textTransform: 'uppercase', marginTop: '10px'}}>{schoolInfo?.principal_name || schoolInfo?.studies_director_name || 'LA DIRECTION'}</p>
+                      <p style={{ fontWeight: 'bold', fontSize: '0.8rem', margin: '0 0 2px 0' }}>Le Directeur des Etudes</p>
+                      <p style={{ fontSize: '0.82rem', fontWeight: 'bold', textTransform: 'uppercase', marginTop: '10px' }}>{schoolInfo?.principal_name || schoolInfo?.studies_director_name || 'LA DIRECTION'}</p>
                     </div>
                   </div>
                 </td>
@@ -1229,7 +1229,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
   // ----------------------------------------------------
   // TEMPLATE 2: MODÈLE FRANCO-ARABE / BILINGUE (INSPIRÉ DU MODÈLE CLASSIQUE)
   // ----------------------------------------------------
-    const getSubjectArabicName = (subject: string) => {
+  const getSubjectArabicName = (subject: string) => {
     const s = (subject || '').trim();
     const map: Record<string, string> = {
       "Coran": "التجويد",
@@ -1400,21 +1400,29 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
     const todayFr = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
     const periodAr =
       period === '1er Trimestre' ? 'الثلاثي الأول'
-      : period === '2ème Trimestre' ? 'الثلاثي الثاني'
-      : period === '3ème Trimestre' ? 'الثلاثي الثالث'
-      : period === '1er Semestre' ? 'السداسي الأول'
-      : period === '2ème Semestre' ? 'السداسي الثاني'
-      : (period || '');
+        : period === '2ème Trimestre' ? 'الثلاثي الثاني'
+          : period === '3ème Trimestre' ? 'الثلاثي الثالث'
+            : period === '1er Semestre' ? 'السداسي الأول'
+              : period === '2ème Semestre' ? 'السداسي الثاني'
+                : (period || '');
     const academicYearStr = schoolInfo?.academic_year || `${new Date().getFullYear() - 1} - ${new Date().getFullYear()}`;
     const cityFr = schoolInfo?.city || 'Divo';
     const cityAr = schoolInfo?.city_ar || 'ديفو';
     const addressArLine = schoolInfo?.address_ar || schoolInfo?.address || 'ديالوك – ديفو ص ب ................... ديفو';
+    const frMention =
+      stats.generalAverage >= 16 ? 'Très Bien'
+        : stats.generalAverage >= 14 ? 'Bien'
+          : stats.generalAverage >= 12 ? 'Assez Bien'
+            : stats.generalAverage >= 10 ? 'Passable'
+              : stats.generalAverage >= 8 ? 'Insuffisant'
+                : 'Faible';
     const arMention =
       stats.generalAverage >= 16 ? 'ممتاز'
-      : stats.generalAverage >= 14 ? 'جيد جداً'
-      : stats.generalAverage >= 12 ? 'جيد'
-      : stats.generalAverage >= 10 ? 'مقبول'
-      : 'ضعيف';
+        : stats.generalAverage >= 14 ? 'جيد جداً'
+          : stats.generalAverage >= 12 ? 'جيد'
+            : stats.generalAverage >= 10 ? 'مقبول'
+              : stats.generalAverage >= 8 ? 'غير كاف'
+                : 'ضعيف';
 
     return (
       <div key={st.id} className="bulletin-taalim-page">
@@ -1576,19 +1584,23 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
             <table className="tq-mini-table">
               <tbody>
                 <tr>
-                  <td style={{ minWidth: '58px', backgroundColor: isAdmitted ? '#f0fdf4' : 'transparent' }}>Admis</td>
-                  <td style={{ minWidth: '52px', backgroundColor: isAdmitted ? '#f0fdf4' : 'transparent' }}>{isAdmitted ? 'ناجح' : ''}</td>
+                  <td style={{ minWidth: '72px', backgroundColor: isAdmitted ? '#f0fdf4' : '#fef2f2' }}>
+                    {isAdmitted ? 'Admis' : 'Redoub'}
+                  </td>
+                  <td style={{ minWidth: '58px', backgroundColor: isAdmitted ? '#f0fdf4' : '#fef2f2' }}>
+                    {isAdmitted ? 'ناجح' : 'يعيد'}
+                  </td>
                 </tr>
                 <tr>
-                  <td style={{ backgroundColor: !isAdmitted ? '#fef2f2' : 'transparent' }}>Redoub</td>
-                  <td style={{ backgroundColor: !isAdmitted ? '#fef2f2' : 'transparent' }}>{!isAdmitted ? 'يعيد' : ''}</td>
+                  <td>{frMention}</td>
+                  <td>{arMention}</td>
                 </tr>
               </tbody>
             </table>
 
             <div style={{ fontWeight: 700, fontSize: '12px', lineHeight: 1.7, textAlign: 'right' }} dir="rtl">
               <div>النتيجة</div>
-              <div>التقدير : <span style={{ fontWeight: 800 }}>{arMention}</span></div>
+              <div>التقدير</div>
             </div>
           </div>
 
@@ -1674,29 +1686,29 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
   const categorizeBilingualSubject = (name: string): 'ARABE_ISLAMIQUE' | 'GENERAL' | 'AUTRES' => {
     const s = name.toLowerCase();
     if (
-      s.includes('coran') || 
-      s.includes('hadith') || 
-      s.includes('fiqh') || 
-      s.includes('tawhid') || 
-      s.includes('unicité') || 
-      s.includes('jurisprudence') || 
-      s.includes('arabe') || 
-      s.includes('sirah') || 
-      s.includes('tajwid') || 
-      s.includes('islam') || 
-      s.includes('قرآن') || 
-      s.includes('حديث') || 
-      s.includes('فقه') || 
+      s.includes('coran') ||
+      s.includes('hadith') ||
+      s.includes('fiqh') ||
+      s.includes('tawhid') ||
+      s.includes('unicité') ||
+      s.includes('jurisprudence') ||
+      s.includes('arabe') ||
+      s.includes('sirah') ||
+      s.includes('tajwid') ||
+      s.includes('islam') ||
+      s.includes('قرآن') ||
+      s.includes('حديث') ||
+      s.includes('فقه') ||
       s.includes('توحيد')
     ) {
       return 'ARABE_ISLAMIQUE';
     }
     if (
-      s.includes('conduite') || 
-      s.includes('eps') || 
-      s.includes('sport') || 
-      s.includes('morale') || 
-      s.includes('art') || 
+      s.includes('conduite') ||
+      s.includes('eps') ||
+      s.includes('sport') ||
+      s.includes('morale') ||
+      s.includes('art') ||
       s.includes('musique') ||
       s.includes('سلوك')
     ) {
@@ -1739,35 +1751,35 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
 
       return (
         <tr key={s}>
-          <td style={{padding: '5px 8px', textAlign: 'left', fontWeight: 'bold'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-              <span style={{fontSize: '0.82rem'}}>{s}</span>
-              <span style={{fontSize: '0.85rem', fontFamily: '"Noto Naskh Arabic", "Cairo", "Tajawal", sans-serif', direction: 'rtl', color: '#0f172a'}}>
+          <td style={{ padding: '5px 8px', textAlign: 'left', fontWeight: 'bold' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.82rem' }}>{s}</span>
+              <span style={{ fontSize: '0.85rem', fontFamily: '"Noto Naskh Arabic", "Cairo", "Tajawal", sans-serif', direction: 'rtl', color: '#0f172a' }}>
                 {arName}
               </span>
             </div>
           </td>
-          <td style={{textAlign: 'center', fontWeight: 'bold', fontSize: '0.85rem'}}>
+          <td style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
             {formatNum(val, 1)}{maxScore !== 20 ? ' /' + maxScore : ''}
           </td>
-          <td style={{textAlign: 'center', fontSize: '0.82rem'}}>{formatNum(coef, 0)}</td>
-          <td style={{textAlign: 'center', fontWeight: 'bold', fontSize: '0.85rem'}}>
+          <td style={{ textAlign: 'center', fontSize: '0.82rem' }}>{formatNum(coef, 0)}</td>
+          <td style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
             {formatNum(total, 1)}{maxScore !== 20 ? ' /' + (maxScore * coef) : ''}
           </td>
           {showRank && (
-            <td style={{textAlign: 'center', fontSize: '0.82rem'}}>
+            <td style={{ textAlign: 'center', fontSize: '0.82rem' }}>
               {sRank ? (
-                <span style={{unicodeBidi: 'isolate', direction: 'ltr', display: 'inline-block'}}>
+                <span style={{ unicodeBidi: 'isolate', direction: 'ltr', display: 'inline-block' }}>
                   {sRank}<sup>{sRank === 1 ? 'er' : 'e'}</sup>
                 </span>
               ) : '-'}
             </td>
           )}
-          <td style={{padding: '4px 6px', fontSize: '0.78rem'}}>
-            <div style={{fontWeight: 600}}>{getAppreciation(val, maxScore)}</div>
+          <td style={{ padding: '4px 6px', fontSize: '0.78rem' }}>
+            <div style={{ fontWeight: 600 }}>{getAppreciation(val, maxScore)}</div>
           </td>
-          {showTeacherNames && <td style={{fontSize: '0.75rem', color: '#334155'}}>{teacherName}</td>}
-          <td style={{textAlign: 'center'}}></td>
+          {showTeacherNames && <td style={{ fontSize: '0.75rem', color: '#334155' }}>{teacherName}</td>}
+          <td style={{ textAlign: 'center' }}></td>
         </tr>
       );
     };
@@ -1783,89 +1795,89 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
           {group.map(renderBilingualSubjectRow)}
           {titleFr !== 'AUTRES DISCIPLINES' && (
             <tr className="bulletin-group-header">
-              <td colSpan={colSpanLeft} style={{fontWeight: 'bold', padding: '4px 8px', backgroundColor: bgColor}}>
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                  <span style={{fontSize: '0.78rem', textTransform: 'uppercase'}}>{titleFr}</span>
-                  <span style={{fontSize: '0.82rem', fontFamily: '"Cairo", serif', direction: 'rtl'}}>{titleAr}</span>
+              <td colSpan={colSpanLeft} style={{ fontWeight: 'bold', padding: '4px 8px', backgroundColor: bgColor }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.78rem', textTransform: 'uppercase' }}>{titleFr}</span>
+                  <span style={{ fontSize: '0.82rem', fontFamily: '"Cairo", serif', direction: 'rtl' }}>{titleAr}</span>
                 </div>
               </td>
-              <td style={{fontWeight: 'bold', textAlign: 'center', backgroundColor: bgColor, fontSize: '0.85rem'}}>
+              <td style={{ fontWeight: 'bold', textAlign: 'center', backgroundColor: bgColor, fontSize: '0.85rem' }}>
                 {formatNum(tMoy, 1)}
               </td>
-              <td colSpan={colSpanRight} style={{backgroundColor: bgColor}}></td>
+              <td colSpan={colSpanRight} style={{ backgroundColor: bgColor }}></td>
             </tr>
           )}
         </React.Fragment>
       );
     };
 
-    const studentFullNameAr = (st.first_name_ar || st.last_name_ar) 
-      ? `${st.first_name_ar || ''} ${st.last_name_ar || ''}`.trim() 
+    const studentFullNameAr = (st.first_name_ar || st.last_name_ar)
+      ? `${st.first_name_ar || ''} ${st.last_name_ar || ''}`.trim()
       : `${st.first_name || ''} ${st.last_name || ''}`.trim();
 
     return (
       <div key={st.id} className="bulletin-classic-page">
         {/* 1. Header Row (Bilingual Header) */}
         <div className="bulletin-classic-header">
-          <div className="header-left" style={{lineHeight: 1.2}}>
-            <div style={{fontWeight: 'bold', fontSize: '0.78rem'}}>{ministryText || "MINISTERE DE L'EDUCATION NATIONALE"}</div>
-            <div style={{fontSize: '0.72rem', fontStyle: 'italic', margin: '2px 0'}}>REPUBLIQUE DE COTE D'IVOIRE</div>
-            <div style={{fontSize: '0.72rem', color: '#475569'}}>{drenText ? `DREN ${drenText.toUpperCase()}` : ''}</div>
+          <div className="header-left" style={{ lineHeight: 1.2 }}>
+            <div style={{ fontWeight: 'bold', fontSize: '0.78rem' }}>{ministryText || "MINISTERE DE L'EDUCATION NATIONALE"}</div>
+            <div style={{ fontSize: '0.72rem', fontStyle: 'italic', margin: '2px 0' }}>REPUBLIQUE DE COTE D'IVOIRE</div>
+            <div style={{ fontSize: '0.72rem', color: '#475569' }}>{drenText ? `DREN ${drenText.toUpperCase()}` : ''}</div>
           </div>
 
           <div className="header-center">
-            <div style={{fontSize: '1rem', fontWeight: 900, fontFamily: '"Cairo", serif', direction: 'rtl', color: brandColor, marginBottom: '1px'}}>
+            <div style={{ fontSize: '1rem', fontWeight: 900, fontFamily: '"Cairo", serif', direction: 'rtl', color: brandColor, marginBottom: '1px' }}>
               ! الله أكبر
             </div>
-            <div style={{fontSize: '1.25rem', fontWeight: 900, fontFamily: '"Noto Naskh Arabic", "Cairo", "Tajawal", sans-serif', direction: 'rtl', color: brandColor, margin: '1px 0'}}>
+            <div style={{ fontSize: '1.25rem', fontWeight: 900, fontFamily: '"Noto Naskh Arabic", "Cairo", "Tajawal", sans-serif', direction: 'rtl', color: brandColor, margin: '1px 0' }}>
               كشف الدرجات
             </div>
-            <h2 style={{color: brandColor, margin: '1px 0 2px 0', fontSize: '1.05rem', fontWeight: 800, letterSpacing: '0.5px'}}>
+            <h2 style={{ color: brandColor, margin: '1px 0 2px 0', fontSize: '1.05rem', fontWeight: 800, letterSpacing: '0.5px' }}>
               {customTitle ? customTitle.toUpperCase() : 'BULLETIN TRIMESTRIEL DE NOTES'}
             </h2>
-            <h3 style={{margin: '2px 0', fontSize: '0.9rem'}}>
+            <h3 style={{ margin: '2px 0', fontSize: '0.9rem' }}>
               {period || '1er Trimestre - الفترة الأولى'}
             </h3>
           </div>
 
-          <div className="header-right" style={{lineHeight: 1.2, direction: 'rtl'}}>
-            <div style={{fontWeight: 'bold', fontSize: '0.82rem', fontFamily: '"Cairo", serif'}}>جمهورية كوت ديفوار</div>
-            <div style={{fontSize: '0.72rem', margin: '2px 0'}}>وزارة التربية الوطنية</div>
-            <div style={{fontSize: '0.75rem', fontWeight: 'bold'}}>
+          <div className="header-right" style={{ lineHeight: 1.2, direction: 'rtl' }}>
+            <div style={{ fontWeight: 'bold', fontSize: '0.82rem', fontFamily: '"Cairo", serif' }}>جمهورية كوت ديفوار</div>
+            <div style={{ fontSize: '0.72rem', margin: '2px 0' }}>وزارة التربية الوطنية</div>
+            <div style={{ fontSize: '0.75rem', fontWeight: 'bold' }}>
               العام الدراسي : {toArDigits(schoolInfo?.academic_year || `${new Date().getFullYear()} - ${new Date().getFullYear() + 1}`)}
             </div>
           </div>
         </div>
 
         {/* 2. School Info Box */}
-        <div className="bulletin-classic-school" style={{borderColor: brandColor}}>
+        <div className="bulletin-classic-school" style={{ borderColor: brandColor }}>
           <div className="school-logo">
-            <img 
-              src={schoolInfo?.logo_url || '/logo-coran.jpg'} 
-              alt="Logo" 
-              style={{width: '75px', height: '75px', borderRadius: '50%', objectFit: 'contain'}} 
+            <img
+              src={schoolInfo?.logo_url || '/logo-coran.jpg'}
+              alt="Logo"
+              style={{ width: '75px', height: '75px', borderRadius: '50%', objectFit: 'contain' }}
               onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo-coran.jpg'; }}
             />
           </div>
           <div className="school-details">
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px', gap: '10px', flexWrap: 'wrap'}}>
-              <p style={{margin: 0, fontSize: '0.98rem'}}>
-                Établissement : <strong style={{color: '#0f172a'}}>{(schoolInfo?.school_name || schoolInfo?.name || "ÉTABLISSEMENT SCOLAIRE").toUpperCase()}</strong>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px', gap: '10px', flexWrap: 'wrap' }}>
+              <p style={{ margin: 0, fontSize: '0.98rem' }}>
+                Établissement : <strong style={{ color: '#0f172a' }}>{(schoolInfo?.school_name || schoolInfo?.name || "ÉTABLISSEMENT SCOLAIRE").toUpperCase()}</strong>
               </p>
               {schoolInfo?.school_name_ar ? (
-                <span style={{fontSize: '1.15rem', fontWeight: 900, fontFamily: '"Noto Naskh Arabic", "Cairo", "Tajawal", sans-serif', direction: 'rtl', color: brandColor}}>
+                <span style={{ fontSize: '1.15rem', fontWeight: 900, fontFamily: '"Noto Naskh Arabic", "Cairo", "Tajawal", sans-serif', direction: 'rtl', color: brandColor }}>
                   {schoolInfo.school_name_ar}
                 </span>
               ) : null}
             </div>
-            <div style={{display: 'flex', gap: '30px', marginTop: '6px', fontSize: '0.8rem'}}>
-              <p style={{margin: 0}}>Adresse / العنوان : <strong>{schoolInfo?.address || drenText}</strong></p>
-              <p style={{margin: 0}}>Téléphone / الهاتف : <strong>{toArDigits(schoolInfo?.phone || '-')}</strong></p>
+            <div style={{ display: 'flex', gap: '30px', marginTop: '6px', fontSize: '0.8rem' }}>
+              <p style={{ margin: 0 }}>Adresse / العنوان : <strong>{schoolInfo?.address || drenText}</strong></p>
+              <p style={{ margin: 0 }}>Téléphone / الهاتف : <strong>{toArDigits(schoolInfo?.phone || '-')}</strong></p>
             </div>
           </div>
           <div className="school-statut">
             {showPhoto && st.photo_url ? (
-              <img src={st.photo_url} alt="Élève" style={{width: '55px', height: '65px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #ccc'}} />
+              <img src={st.photo_url} alt="Élève" style={{ width: '55px', height: '65px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #ccc' }} />
             ) : null}
             <div>
               <p>Code: <strong>{localizeDigits(schoolInfo?.code || (schoolInfo?.id ? String(schoolInfo.id).substring(0, 6).toUpperCase() : '198192'), isAr)}</strong></p>
@@ -1875,11 +1887,11 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
         </div>
 
         {/* 3. Student Profile Box */}
-        <div className="bulletin-classic-student" style={{borderColor: brandColor}}>
+        <div className="bulletin-classic-student" style={{ borderColor: brandColor }}>
           <div className="student-profile-header">
-            <span className="student-fullname" style={{fontSize: '1rem', fontWeight: 800}}>
-              {st.first_name?.toUpperCase()} {st.last_name?.toUpperCase()} 
-              {studentFullNameAr && <span style={{marginLeft: '10px', fontFamily: '"Cairo", serif', fontWeight: 700}}>({studentFullNameAr})</span>}
+            <span className="student-fullname" style={{ fontSize: '1rem', fontWeight: 800 }}>
+              {st.first_name?.toUpperCase()} {st.last_name?.toUpperCase()}
+              {studentFullNameAr && <span style={{ marginLeft: '10px', fontFamily: '"Cairo", serif', fontWeight: 700 }}>({studentFullNameAr})</span>}
             </span>
             <span>Sexe / الجنس : <strong>{st.gender || 'M'}</strong></span>
             <span>Redoublant(e) / معيد : <strong>{st.is_repeater ? 'Oui' : 'Non'}</strong></span>
@@ -1889,15 +1901,15 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
           </div>
           <div className="student-profile-grid">
             <div>
-              Matricule : <strong>{st.matricule || st.id.substring(0,8).toUpperCase()}</strong> <span style={{fontFamily: '"Cairo", serif', fontSize: '0.78rem'}}>({toArDigits(st.matricule || '')})</span>
+              Matricule : <strong>{st.matricule || st.id.substring(0, 8).toUpperCase()}</strong> <span style={{ fontFamily: '"Cairo", serif', fontSize: '0.78rem' }}>({toArDigits(st.matricule || '')})</span>
             </div>
             <div>
-              Né(e) le : <strong>{st.birth_date ? new Date(st.birth_date).toLocaleDateString('fr-FR') : '-'}</strong> <span style={{fontFamily: '"Cairo", serif', fontSize: '0.78rem'}}>({st.birth_date ? toArDigits(new Date(st.birth_date).toLocaleDateString('fr-FR')) : '-'})</span>
+              Né(e) le : <strong>{st.birth_date ? new Date(st.birth_date).toLocaleDateString('fr-FR') : '-'}</strong> <span style={{ fontFamily: '"Cairo", serif', fontSize: '0.78rem' }}>({st.birth_date ? toArDigits(new Date(st.birth_date).toLocaleDateString('fr-FR')) : '-'})</span>
             </div>
             <div>Lieu / مكان الميلاد : <strong>{st.birth_place || '-'}</strong></div>
             <div>Classe / القسم : <strong>{classData?.name || '-'}</strong></div>
             <div>
-              Effectif : <strong>{formatNum(students.length, 0)}</strong> <span style={{fontFamily: '"Cairo", serif', fontSize: '0.78rem'}}>(عدد الطلاب : {toArDigits(students.length)})</span>
+              Effectif : <strong>{formatNum(students.length, 0)}</strong> <span style={{ fontFamily: '"Cairo", serif', fontSize: '0.78rem' }}>(عدد الطلاب : {toArDigits(students.length)})</span>
             </div>
             <div>Nationalité / الجنسية : <strong>{st.nationality || 'Ivoirienne'}</strong></div>
           </div>
@@ -1906,31 +1918,31 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
         {/* 4. Grades Table */}
         <table className="bulletin-classic-table">
           <thead>
-            <tr style={{backgroundColor: '#f8fafc'}}>
-              <th style={{width: '28%', textAlign: 'left', padding: '6px 8px'}}>DISCIPLINES / المواد</th>
-              <th style={{width: '8%', textAlign: 'center'}}>MOY</th>
-              <th style={{width: '6%', textAlign: 'center'}}>COEF</th>
-              <th style={{width: '9%', textAlign: 'center'}}>TOTAL</th>
-              {showRank && <th style={{width: '7%', textAlign: 'center'}}>RANG</th>}
-              <th style={{width: '18%', textAlign: 'center'}}>APPRÉCIATIONS / التقدير</th>
-              {showTeacherNames && <th style={{width: '14%', textAlign: 'center'}}>PROFESSEUR</th>}
-              <th style={{width: '10%', textAlign: 'center'}}>SIGNATURE</th>
+            <tr style={{ backgroundColor: '#f8fafc' }}>
+              <th style={{ width: '28%', textAlign: 'left', padding: '6px 8px' }}>DISCIPLINES / المواد</th>
+              <th style={{ width: '8%', textAlign: 'center' }}>MOY</th>
+              <th style={{ width: '6%', textAlign: 'center' }}>COEF</th>
+              <th style={{ width: '9%', textAlign: 'center' }}>TOTAL</th>
+              {showRank && <th style={{ width: '7%', textAlign: 'center' }}>RANG</th>}
+              <th style={{ width: '18%', textAlign: 'center' }}>APPRÉCIATIONS / التقدير</th>
+              {showTeacherNames && <th style={{ width: '14%', textAlign: 'center' }}>PROFESSEUR</th>}
+              <th style={{ width: '10%', textAlign: 'center' }}>SIGNATURE</th>
             </tr>
           </thead>
           <tbody>
             {renderBilingualGroup('ENSEIGNEMENT ISLAMIQUE & ARABE', 'التعليم العربي والإسلامي', groupeArabe, '#dcfce7')}
             {renderBilingualGroup('ENSEIGNEMENT GÉNÉRAL', 'التعليم العام', groupeGeneral, '#e0f2fe')}
             {renderBilingualGroup('AUTRES DISCIPLINES', 'مواد أخرى', groupeAutres, '#f1f5f9')}
-            
+
             <tr className="bulletin-classic-totaux">
-              <td colSpan={2} style={{fontWeight: 'bold', textTransform: 'uppercase', padding: '6px 8px'}}>
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+              <td colSpan={2} style={{ fontWeight: 'bold', textTransform: 'uppercase', padding: '6px 8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span>TOTAUX GÉNÉRAUX</span>
-                  <span style={{fontFamily: '"Cairo", serif'}}>المجموع العام : {toArDigits(formatNum(stats.totalWeightedScore, 1))}</span>
+                  <span style={{ fontFamily: '"Cairo", serif' }}>المجموع العام : {toArDigits(formatNum(stats.totalWeightedScore, 1))}</span>
                 </div>
               </td>
-              <td style={{fontWeight: 'bold', textAlign: 'center'}}>{formatNum(stats.totalSubjectCoefs, 0)}</td>
-              <td style={{fontWeight: 'bold', textAlign: 'center'}}>{formatNum(stats.totalWeightedScore, 1)}</td>
+              <td style={{ fontWeight: 'bold', textAlign: 'center' }}>{formatNum(stats.totalSubjectCoefs, 0)}</td>
+              <td style={{ fontWeight: 'bold', textAlign: 'center' }}>{formatNum(stats.totalWeightedScore, 1)}</td>
               <td colSpan={(showRank ? 1 : 0) + 1 + (showTeacherNames ? 1 : 0) + 1}></td>
             </tr>
           </tbody>
@@ -1941,37 +1953,37 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
           <tbody>
             <tr>
               {/* Left Column: Trimestres */}
-              <td style={{width: '38%', verticalAlign: 'top', padding: 0}}>
-                <table style={{width: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.78rem'}}>
+              <td style={{ width: '38%', verticalAlign: 'top', padding: 0 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.78rem' }}>
                   <thead>
                     <tr>
-                      <th style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', width: '33%', textAlign: 'center', padding: '3px'}}>Trim 1 / ف ١</th>
-                      <th style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', width: '33%', textAlign: 'center', padding: '3px'}}>Trim 2 / ف ٢</th>
-                      <th style={{border: 'none', borderBottom: '1px solid black', width: '34%', textAlign: 'center', padding: '3px'}}>Trim 3 / ف ٣</th>
+                      <th style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', width: '33%', textAlign: 'center', padding: '3px' }}>Trim 1 / ف ١</th>
+                      <th style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', width: '33%', textAlign: 'center', padding: '3px' }}>Trim 2 / ف ٢</th>
+                      <th style={{ border: 'none', borderBottom: '1px solid black', width: '34%', textAlign: 'center', padding: '3px' }}>Trim 3 / ف ٣</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', textAlign: 'center', padding: '4px'}}>
+                      <td style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', textAlign: 'center', padding: '4px' }}>
                         Moy: <strong>{period === '1er Trimestre' ? formatNum(stats.generalAverage, 2) : '-'}</strong>
                       </td>
-                      <td style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', textAlign: 'center', padding: '4px'}}>
+                      <td style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', textAlign: 'center', padding: '4px' }}>
                         Moy: <strong>{period === '2ème Trimestre' ? formatNum(stats.generalAverage, 2) : '-'}</strong>
                       </td>
-                      <td style={{border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '4px'}}>
+                      <td style={{ border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '4px' }}>
                         Moy: <strong>{period === '3ème Trimestre' ? formatNum(stats.generalAverage, 2) : '-'}</strong>
                       </td>
                     </tr>
                     {showRank && (
                       <tr>
-                        <td style={{border: 'none', borderRight: '1px solid black', textAlign: 'center', padding: '4px'}}>
-                          Rang: <strong style={{unicodeBidi: 'isolate', direction: 'ltr', display: 'inline-block'}}>{period === '1er Trimestre' ? `${stats.rank}${stats.rank === 1 ? 'er' : 'e'}` : '-'}</strong>
+                        <td style={{ border: 'none', borderRight: '1px solid black', textAlign: 'center', padding: '4px' }}>
+                          Rang: <strong style={{ unicodeBidi: 'isolate', direction: 'ltr', display: 'inline-block' }}>{period === '1er Trimestre' ? `${stats.rank}${stats.rank === 1 ? 'er' : 'e'}` : '-'}</strong>
                         </td>
-                        <td style={{border: 'none', borderRight: '1px solid black', textAlign: 'center', padding: '4px'}}>
-                          Rang: <strong style={{unicodeBidi: 'isolate', direction: 'ltr', display: 'inline-block'}}>{period === '2ème Trimestre' ? `${stats.rank}${stats.rank === 1 ? 'er' : 'e'}` : '-'}</strong>
+                        <td style={{ border: 'none', borderRight: '1px solid black', textAlign: 'center', padding: '4px' }}>
+                          Rang: <strong style={{ unicodeBidi: 'isolate', direction: 'ltr', display: 'inline-block' }}>{period === '2ème Trimestre' ? `${stats.rank}${stats.rank === 1 ? 'er' : 'e'}` : '-'}</strong>
                         </td>
-                        <td style={{border: 'none', textAlign: 'center', padding: '4px'}}>
-                          Rang: <strong style={{unicodeBidi: 'isolate', direction: 'ltr', display: 'inline-block'}}>{period === '3ème Trimestre' ? `${stats.rank}${stats.rank === 1 ? 'er' : 'e'}` : '-'}</strong>
+                        <td style={{ border: 'none', textAlign: 'center', padding: '4px' }}>
+                          Rang: <strong style={{ unicodeBidi: 'isolate', direction: 'ltr', display: 'inline-block' }}>{period === '3ème Trimestre' ? `${stats.rank}${stats.rank === 1 ? 'er' : 'e'}` : '-'}</strong>
                         </td>
                       </tr>
                     )}
@@ -1980,78 +1992,78 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
               </td>
 
               {/* Center Column: General Average */}
-              <td style={{width: '32%', textAlign: 'center', verticalAlign: 'middle', borderLeft: '2px solid black', borderRight: '2px solid black', padding: '6px', backgroundColor: '#f8fafc'}}>
-                <p style={{fontWeight: 'bold', marginBottom: '2px', fontSize: '0.85rem'}}>
+              <td style={{ width: '32%', textAlign: 'center', verticalAlign: 'middle', borderLeft: '2px solid black', borderRight: '2px solid black', padding: '6px', backgroundColor: '#f8fafc' }}>
+                <p style={{ fontWeight: 'bold', marginBottom: '2px', fontSize: '0.85rem' }}>
                   Moyenne {period.includes('3ème') ? 'annuelle' : 'trimestrielle'} / المعدل
                 </p>
-                <p style={{fontSize: '1.5rem', fontWeight: 'bold', margin: '3px 0', color: brandColor}}>
+                <p style={{ fontSize: '1.5rem', fontWeight: 'bold', margin: '3px 0', color: brandColor }}>
                   {formatNum(stats.generalAverage, 2)} /20
                 </p>
                 {showRank && (
-                  <p style={{margin: 0, fontSize: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px'}}>
+                  <p style={{ margin: 0, fontSize: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
                     <span>Rang :</span>
-                    <strong style={{fontSize: '1.15rem', display: 'inline-block', unicodeBidi: 'isolate', direction: 'ltr'}}>
+                    <strong style={{ fontSize: '1.15rem', display: 'inline-block', unicodeBidi: 'isolate', direction: 'ltr' }}>
                       {stats.rank}<sup>{stats.rank === 1 ? 'er' : 'e'}</sup>
                     </strong>
-                    <span style={{fontFamily: '"Cairo", serif', direction: 'rtl', marginRight: '4px'}}>
+                    <span style={{ fontFamily: '"Cairo", serif', direction: 'rtl', marginRight: '4px' }}>
                       (الترتيب : {toArDigits(stats.rank)})
                     </span>
                   </p>
                 )}
-                <div style={{marginTop: '4px', fontSize: '0.8rem', fontWeight: 'bold', color: '#15803d'}}>
+                <div style={{ marginTop: '4px', fontSize: '0.8rem', fontWeight: 'bold', color: '#15803d' }}>
                   {getArabicAppreciation(stats.generalAverage)}
                 </div>
               </td>
 
               {/* Right Column: Class Stats */}
-              <td style={{width: '30%', verticalAlign: 'top', padding: 0}}>
+              <td style={{ width: '30%', verticalAlign: 'top', padding: 0 }}>
                 {showClassStats ? (
-                  <table style={{width: '100%', height: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.78rem'}}>
+                  <table style={{ width: '100%', height: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.78rem' }}>
                     <thead>
                       <tr>
-                        <th colSpan={3} style={{border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '3px'}}>
+                        <th colSpan={3} style={{ border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '3px' }}>
                           Résultat Classe / نتائج القسم
                         </th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr>
-                        <td style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', padding: '3px 6px', width: '32%', fontWeight: 500}}>
+                        <td style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', padding: '3px 6px', width: '32%', fontWeight: 500 }}>
                           Moyenne
                         </td>
-                        <td style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', textAlign: 'center', fontWeight: 'bold', width: '34%', fontSize: '0.85rem'}}>
+                        <td style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', textAlign: 'center', fontWeight: 'bold', width: '34%', fontSize: '0.85rem' }}>
                           {formatNum(classAvg, 2)}
                         </td>
-                        <td style={{border: 'none', borderBottom: '1px solid black', padding: '3px 6px', textAlign: 'right', fontFamily: '"Cairo", serif', direction: 'rtl', width: '34%'}}>
+                        <td style={{ border: 'none', borderBottom: '1px solid black', padding: '3px 6px', textAlign: 'right', fontFamily: '"Cairo", serif', direction: 'rtl', width: '34%' }}>
                           معدل القسم
                         </td>
                       </tr>
                       <tr>
-                        <td style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', padding: '3px 6px', fontWeight: 500}}>
+                        <td style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', padding: '3px 6px', fontWeight: 500 }}>
                           Min
                         </td>
-                        <td style={{border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', textAlign: 'center', fontWeight: 'bold', fontSize: '0.85rem'}}>
+                        <td style={{ border: 'none', borderBottom: '1px solid black', borderRight: '1px solid black', textAlign: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
                           {formatNum(classMin, 2)}
                         </td>
-                        <td style={{border: 'none', borderBottom: '1px solid black', padding: '3px 6px', textAlign: 'right', fontFamily: '"Cairo", serif', direction: 'rtl'}}>
+                        <td style={{ border: 'none', borderBottom: '1px solid black', padding: '3px 6px', textAlign: 'right', fontFamily: '"Cairo", serif', direction: 'rtl' }}>
                           أدنى درجة
                         </td>
                       </tr>
                       <tr>
-                        <td style={{border: 'none', borderRight: '1px solid black', padding: '3px 6px', fontWeight: 500}}>
+                        <td style={{ border: 'none', borderRight: '1px solid black', padding: '3px 6px', fontWeight: 500 }}>
                           Max
                         </td>
-                        <td style={{border: 'none', borderRight: '1px solid black', textAlign: 'center', fontWeight: 'bold', fontSize: '0.85rem'}}>
+                        <td style={{ border: 'none', borderRight: '1px solid black', textAlign: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
                           {formatNum(classMax, 2)}
                         </td>
-                        <td style={{border: 'none', padding: '3px 6px', textAlign: 'right', fontFamily: '"Cairo", serif', direction: 'rtl'}}>
+                        <td style={{ border: 'none', padding: '3px 6px', textAlign: 'right', fontFamily: '"Cairo", serif', direction: 'rtl' }}>
                           أعلى درجة
                         </td>
                       </tr>
                     </tbody>
                   </table>
                 ) : (
-                  <div style={{padding: '10px', textAlign: 'center', fontSize: '0.8rem', color: '#64748b'}}>Statistiques masquées</div>
+                  <div style={{ padding: '10px', textAlign: 'center', fontSize: '0.8rem', color: '#64748b' }}>Statistiques masquées</div>
                 )}
               </td>
             </tr>
@@ -2060,79 +2072,79 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
 
         {/* 6. Signatures & Honors Box */}
         {showSignatures && (
-          <table className="bulletin-classic-table bulletin-classic-bottom-table" style={{borderTop: 'none'}}>
+          <table className="bulletin-classic-table bulletin-classic-bottom-table" style={{ borderTop: 'none' }}>
             <tbody>
               <tr>
                 {/* Honors */}
-                <td style={{width: '34%', verticalAlign: 'top', padding: 0}}>
+                <td style={{ width: '34%', verticalAlign: 'top', padding: 0 }}>
                   {showHonorRoll ? (
-                    <table style={{width: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.72rem'}}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.72rem' }}>
                       <thead>
                         <tr>
-                          <th style={{border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '2px'}}>
+                          <th style={{ border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '2px' }}>
                             Distinctions / لوحة الشرف
                           </th>
                         </tr>
                       </thead>
                       <tbody>
-                        <tr style={{backgroundColor: stats.generalAverage >= 14 ? '#dcfce7' : 'transparent'}}>
-                          <td style={{border: 'none', borderBottom: '1px solid black', padding: '2px 6px'}}>
+                        <tr style={{ backgroundColor: stats.generalAverage >= 14 ? '#dcfce7' : 'transparent' }}>
+                          <td style={{ border: 'none', borderBottom: '1px solid black', padding: '2px 6px' }}>
                             Tableau d'honneur + félicitations {stats.generalAverage >= 16 ? '⭐' : ''}
                           </td>
                         </tr>
-                        <tr style={{backgroundColor: stats.generalAverage >= 12 && stats.generalAverage < 14 ? '#dcfce7' : 'transparent'}}>
-                          <td style={{border: 'none', borderBottom: '1px solid black', padding: '2px 6px'}}>
+                        <tr style={{ backgroundColor: stats.generalAverage >= 12 && stats.generalAverage < 14 ? '#dcfce7' : 'transparent' }}>
+                          <td style={{ border: 'none', borderBottom: '1px solid black', padding: '2px 6px' }}>
                             Tableau d'honneur + Encouragement
                           </td>
                         </tr>
-                        <tr style={{backgroundColor: stats.generalAverage >= 10 && stats.generalAverage < 12 ? '#f1f5f9' : 'transparent'}}>
-                          <td style={{border: 'none', borderBottom: '1px solid black', padding: '2px 6px'}}>
+                        <tr style={{ backgroundColor: stats.generalAverage >= 10 && stats.generalAverage < 12 ? '#f1f5f9' : 'transparent' }}>
+                          <td style={{ border: 'none', borderBottom: '1px solid black', padding: '2px 6px' }}>
                             Tableau d'honneur
                           </td>
                         </tr>
-                        <tr><td style={{border: 'none', borderBottom: '1px solid black', padding: '2px 6px', fontWeight: 'bold', backgroundColor: '#f8fafc'}}>VISA PARENT / تأشير الولي</td></tr>
-                        <tr><td style={{border: 'none', height: '24px', padding: '2px 6px'}}></td></tr>
+                        <tr><td style={{ border: 'none', borderBottom: '1px solid black', padding: '2px 6px', fontWeight: 'bold', backgroundColor: '#f8fafc' }}>VISA PARENT / تأشير الولي</td></tr>
+                        <tr><td style={{ border: 'none', height: '24px', padding: '2px 6px' }}></td></tr>
                       </tbody>
                     </table>
                   ) : (
-                    <div style={{padding: '12px', fontSize: '0.75rem', color: '#64748b'}}>Appréciation globale : <strong>{getAppreciation(stats.generalAverage, 20)}</strong></div>
+                    <div style={{ padding: '12px', fontSize: '0.75rem', color: '#64748b' }}>Appréciation globale : <strong>{getAppreciation(stats.generalAverage, 20)}</strong></div>
                   )}
                 </td>
 
                 {/* Teachers Appreciations */}
-                <td style={{width: '33%', textAlign: 'center', verticalAlign: 'top', padding: '6px', borderLeft: '2px solid black', borderRight: '2px solid black'}}>
-                  <p style={{fontWeight: 'bold', textDecoration: 'underline', marginBottom: '6px', fontSize: '0.82rem'}}>
+                <td style={{ width: '33%', textAlign: 'center', verticalAlign: 'top', padding: '6px', borderLeft: '2px solid black', borderRight: '2px solid black' }}>
+                  <p style={{ fontWeight: 'bold', textDecoration: 'underline', marginBottom: '6px', fontSize: '0.82rem' }}>
                     Appréciation des Maîtres / تقدير المدرسين
                   </p>
-                  <p style={{marginBottom: '6px', fontSize: '0.8rem'}}>Admis(e) en classe supérieure</p>
-                  <p style={{fontSize: '0.75rem', fontStyle: 'italic', color: '#64748b', marginBottom: '20px'}}>Observations</p>
-                  <p style={{fontWeight: 'bold', fontSize: '0.8rem', margin: 0}}>Le Professeur Principal</p>
+                  <p style={{ marginBottom: '6px', fontSize: '0.8rem' }}>Admis(e) en classe supérieure</p>
+                  <p style={{ fontSize: '0.75rem', fontStyle: 'italic', color: '#64748b', marginBottom: '20px' }}>Observations</p>
+                  <p style={{ fontWeight: 'bold', fontSize: '0.8rem', margin: 0 }}>Le Professeur Principal</p>
                 </td>
 
                 {/* Direction & Stamp */}
-                <td style={{width: '33%', textAlign: 'center', verticalAlign: 'top', padding: '6px', position: 'relative'}}>
-                  <div style={{display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between'}}>
+                <td style={{ width: '33%', textAlign: 'center', verticalAlign: 'top', padding: '6px', position: 'relative' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between' }}>
                     <div>
-                      <p style={{fontWeight: 'bold', fontSize: '0.82rem', margin: '0 0 2px 0'}}>
+                      <p style={{ fontWeight: 'bold', fontSize: '0.82rem', margin: '0 0 2px 0' }}>
                         Visa du Directeur / تأشير المدير
                       </p>
                     </div>
-                    
-                    <div style={{margin: '6px 0', fontSize: '0.75rem'}}>
-                      <p style={{margin: 0}}>Fait à {schoolInfo?.city || drenText || 'Divo'}, le : <strong>{localizeDigits(new Date().toLocaleDateString(isAr ? 'ar-EG' : 'fr-FR'), isAr)}</strong></p>
-                      <p style={{margin: '2px 0 0 0', direction: 'rtl', fontFamily: '"Cairo", serif', fontWeight: 'bold'}}>
+
+                    <div style={{ margin: '6px 0', fontSize: '0.75rem' }}>
+                      <p style={{ margin: 0 }}>Fait à {schoolInfo?.city || drenText || 'Divo'}, le : <strong>{localizeDigits(new Date().toLocaleDateString(isAr ? 'ar-EG' : 'fr-FR'), isAr)}</strong></p>
+                      <p style={{ margin: '2px 0 0 0', direction: 'rtl', fontFamily: '"Cairo", serif', fontWeight: 'bold' }}>
                         حرر في {schoolInfo?.city || 'ديفو'} : {toArDigits(getHijriDate())}
                       </p>
                     </div>
 
                     {stampUrl && (
-                      <div style={{margin: '4px 0'}}>
-                        <img src={stampUrl} alt="Cachet" style={{maxHeight: '45px', maxWidth: '100px', objectFit: 'contain', opacity: 0.85}} />
+                      <div style={{ margin: '4px 0' }}>
+                        <img src={stampUrl} alt="Cachet" style={{ maxHeight: '45px', maxWidth: '100px', objectFit: 'contain', opacity: 0.85 }} />
                       </div>
                     )}
 
                     <div>
-                      <p style={{fontSize: '0.82rem', fontWeight: 'bold', textTransform: 'uppercase', marginTop: stampUrl ? '2px' : '15px'}}>
+                      <p style={{ fontSize: '0.82rem', fontWeight: 'bold', textTransform: 'uppercase', marginTop: stampUrl ? '2px' : '15px' }}>
                         {schoolInfo?.principal_name || schoolInfo?.studies_director_name || 'LA DIRECTION'}
                       </p>
                     </div>
@@ -2162,7 +2174,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
   const renderCompact = (st: any, _index: number) => {
     const stats = studentStats[st.id];
     const studentSubjs = subjects.filter(s => stats.subjects[s] !== undefined);
-    
+
     // Group subjects into Arabic categories
     const groupeIslamique = studentSubjs.filter(s => categorizeBilingualSubject(s) === 'ARABE_ISLAMIQUE');
     const groupeGeneral = studentSubjs.filter(s => categorizeBilingualSubject(s) === 'GENERAL');
@@ -2197,26 +2209,26 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
 
       return (
         <tr key={s}>
-          <td style={{padding: '5px 8px', textAlign: 'right', fontWeight: 'bold', fontSize: '0.85rem'}}>
+          <td style={{ padding: '5px 8px', textAlign: 'right', fontWeight: 'bold', fontSize: '0.85rem' }}>
             {arName}
           </td>
-          <td style={{textAlign: 'center', fontWeight: 'bold', fontSize: '0.85rem'}}>
+          <td style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
             {toArDigits(formatNum(val, 1))}{maxScore !== 20 ? ' /' + toArDigits(maxScore) : ''}
           </td>
-          <td style={{textAlign: 'center', fontSize: '0.82rem'}}>{toArDigits(coef)}</td>
-          <td style={{textAlign: 'center', fontWeight: 'bold', fontSize: '0.85rem'}}>
+          <td style={{ textAlign: 'center', fontSize: '0.82rem' }}>{toArDigits(coef)}</td>
+          <td style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
             {toArDigits(formatNum(total, 1))}{maxScore !== 20 ? ' /' + toArDigits(maxScore * coef) : ''}
           </td>
           {showRank && (
-            <td style={{textAlign: 'center', fontSize: '0.82rem'}}>
+            <td style={{ textAlign: 'center', fontSize: '0.82rem' }}>
               {sRank ? toArDigits(sRank) : '-'}
             </td>
           )}
-          <td style={{padding: '4px 6px', fontSize: '0.8rem', textAlign: 'right'}}>
-            <div style={{fontWeight: 600}}>{getArabicAppreciation(val20).split(' ')[0]}</div>
+          <td style={{ padding: '4px 6px', fontSize: '0.8rem', textAlign: 'right' }}>
+            <div style={{ fontWeight: 600 }}>{getArabicAppreciation(val20).split(' ')[0]}</div>
           </td>
-          {showTeacherNames && <td style={{fontSize: '0.78rem', color: '#334155', textAlign: 'center'}}>{teacherName}</td>}
-          <td style={{textAlign: 'center'}}></td>
+          {showTeacherNames && <td style={{ fontSize: '0.78rem', color: '#334155', textAlign: 'center' }}>{teacherName}</td>}
+          <td style={{ textAlign: 'center' }}></td>
         </tr>
       );
     };
@@ -2232,79 +2244,79 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
           {group.map(renderArabicSubjectRow)}
           {titleAr !== 'مواد أخرى والأنشطة' && (
             <tr className="bulletin-group-header">
-              <td colSpan={colSpanLeft} style={{fontWeight: 'bold', padding: '4px 8px', backgroundColor: bgColor, textAlign: 'right'}}>
-                <span style={{fontSize: '0.82rem', fontFamily: '"Cairo", serif'}}>{titleAr}</span>
+              <td colSpan={colSpanLeft} style={{ fontWeight: 'bold', padding: '4px 8px', backgroundColor: bgColor, textAlign: 'right' }}>
+                <span style={{ fontSize: '0.82rem', fontFamily: '"Cairo", serif' }}>{titleAr}</span>
               </td>
-              <td style={{fontWeight: 'bold', textAlign: 'center', backgroundColor: bgColor, fontSize: '0.85rem'}}>
+              <td style={{ fontWeight: 'bold', textAlign: 'center', backgroundColor: bgColor, fontSize: '0.85rem' }}>
                 {toArDigits(formatNum(tMoy, 1))}
               </td>
-              <td colSpan={colSpanRight} style={{backgroundColor: bgColor}}></td>
+              <td colSpan={colSpanRight} style={{ backgroundColor: bgColor }}></td>
             </tr>
           )}
         </React.Fragment>
       );
     };
 
-    const studentFullNameAr = (st.first_name_ar || st.last_name_ar) 
-      ? `${st.first_name_ar || ''} ${st.last_name_ar || ''}`.trim() 
+    const studentFullNameAr = (st.first_name_ar || st.last_name_ar)
+      ? `${st.first_name_ar || ''} ${st.last_name_ar || ''}`.trim()
       : `${st.first_name || ''} ${st.last_name || ''}`.trim();
 
     return (
-      <div key={st.id} className="bulletin-classic-page" dir="rtl" style={{fontFamily: '"Noto Naskh Arabic", "Cairo", "Tajawal", sans-serif', textAlign: 'right'}}>
+      <div key={st.id} className="bulletin-classic-page" dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", "Cairo", "Tajawal", sans-serif', textAlign: 'right' }}>
         {/* 1. Header Row (100% Arabic) */}
         <div className="bulletin-classic-header">
-          <div className="header-right" style={{lineHeight: 1.3, textAlign: 'right'}}>
-            <div style={{fontWeight: 'bold', fontSize: '0.85rem'}}>جمهورية كوت ديفوار</div>
-            <div style={{fontSize: '0.75rem', margin: '2px 0'}}>وزارة التربية الوطنية والتعليم الأولي</div>
-            <div style={{fontSize: '0.75rem', color: '#475569'}}>المديرية الإقليمية : {schoolInfo?.address || drenText || 'ديفو'}</div>
+          <div className="header-right" style={{ lineHeight: 1.3, textAlign: 'right' }}>
+            <div style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>جمهورية كوت ديفوار</div>
+            <div style={{ fontSize: '0.75rem', margin: '2px 0' }}>وزارة التربية الوطنية والتعليم الأولي</div>
+            <div style={{ fontSize: '0.75rem', color: '#475569' }}>المديرية الإقليمية : {schoolInfo?.address || drenText || 'ديفو'}</div>
           </div>
 
           <div className="header-center">
-            <div style={{fontSize: '1rem', fontWeight: 900, color: brandColor, marginBottom: '2px'}}>
+            <div style={{ fontSize: '1rem', fontWeight: 900, color: brandColor, marginBottom: '2px' }}>
               ! الله أكبر
             </div>
-            <h2 style={{color: brandColor, margin: '2px 0', fontSize: '1.25rem', fontWeight: 900}}>
+            <h2 style={{ color: brandColor, margin: '2px 0', fontSize: '1.25rem', fontWeight: 900 }}>
               {customTitle ? customTitle : 'كشف درجات الطلاب'}
             </h2>
-            <h3 style={{margin: '2px 0', fontSize: '0.92rem', color: '#334155'}}>
+            <h3 style={{ margin: '2px 0', fontSize: '0.92rem', color: '#334155' }}>
               {getArabicPeriodName(period)}
             </h3>
           </div>
 
-          <div className="header-left" style={{lineHeight: 1.3, textAlign: 'left'}}>
-            <div style={{fontSize: '0.8rem', fontWeight: 'bold'}}>
+          <div className="header-left" style={{ lineHeight: 1.3, textAlign: 'left' }}>
+            <div style={{ fontSize: '0.8rem', fontWeight: 'bold' }}>
               العام الدراسي : {toArDigits(schoolInfo?.academic_year || `${new Date().getFullYear()} - ${new Date().getFullYear() + 1}`)}
             </div>
-            <div style={{fontSize: '0.75rem', margin: '2px 0', color: '#64748b'}}>
+            <div style={{ fontSize: '0.75rem', margin: '2px 0', color: '#64748b' }}>
               تاريخ الإصدار : {toArDigits(getHijriDate())}
             </div>
           </div>
         </div>
 
         {/* 2. School Info Box (Arabic) */}
-        <div className="bulletin-classic-school" style={{borderColor: brandColor}}>
+        <div className="bulletin-classic-school" style={{ borderColor: brandColor }}>
           <div className="school-logo">
-            <img 
-              src={schoolInfo?.logo_url || '/logo-coran.jpg'} 
-              alt="Logo" 
-              style={{width: '75px', height: '75px', borderRadius: '50%', objectFit: 'contain'}} 
+            <img
+              src={schoolInfo?.logo_url || '/logo-coran.jpg'}
+              alt="Logo"
+              style={{ width: '75px', height: '75px', borderRadius: '50%', objectFit: 'contain' }}
               onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo-coran.jpg'; }}
             />
           </div>
           <div className="school-details">
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px'}}>
-              <p style={{margin: 0, fontSize: '1rem', fontWeight: 900, color: '#0f172a'}}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+              <p style={{ margin: 0, fontSize: '1rem', fontWeight: 900, color: '#0f172a' }}>
                 المؤسسة التعليمية : <strong>{schoolInfo?.school_name_ar || schoolInfo?.school_name || "مدرسة دار الأرقم"}</strong>
               </p>
             </div>
-            <div style={{display: 'flex', gap: '30px', marginTop: '6px', fontSize: '0.82rem'}}>
-              <p style={{margin: 0}}>العنوان : <strong>{schoolInfo?.address || drenText}</strong></p>
-              <p style={{margin: 0}}>الهاتف : <strong>{toArDigits(schoolInfo?.phone || '-')}</strong></p>
+            <div style={{ display: 'flex', gap: '30px', marginTop: '6px', fontSize: '0.82rem' }}>
+              <p style={{ margin: 0 }}>العنوان : <strong>{schoolInfo?.address || drenText}</strong></p>
+              <p style={{ margin: 0 }}>الهاتف : <strong>{toArDigits(schoolInfo?.phone || '-')}</strong></p>
             </div>
           </div>
           <div className="school-statut">
             {showPhoto && st.photo_url ? (
-              <img src={st.photo_url} alt="Élève" style={{width: '55px', height: '65px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #ccc'}} />
+              <img src={st.photo_url} alt="Élève" style={{ width: '55px', height: '65px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #ccc' }} />
             ) : null}
             <div>
               <p>رمز المؤسسة : <strong>{toArDigits(schoolInfo?.code || (schoolInfo?.id ? String(schoolInfo.id).substring(0, 6) : '198192'))}</strong></p>
@@ -2314,9 +2326,9 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
         </div>
 
         {/* 3. Student Profile Box (Arabic) */}
-        <div className="bulletin-classic-student" style={{borderColor: brandColor}}>
+        <div className="bulletin-classic-student" style={{ borderColor: brandColor }}>
           <div className="student-profile-header">
-            <span className="student-fullname" style={{fontSize: '1.05rem', fontWeight: 900}}>
+            <span className="student-fullname" style={{ fontSize: '1.05rem', fontWeight: 900 }}>
               اسم الطالب(ة) : {studentFullNameAr}
             </span>
             <span>الجنس : <strong>{st.gender === 'F' ? 'أنثى' : 'ذكر'}</strong></span>
@@ -2326,7 +2338,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
             )}
           </div>
           <div className="student-profile-grid">
-            <div>الرقم المدرسي : <strong>{toArDigits(st.matricule || st.id.substring(0,8))}</strong></div>
+            <div>الرقم المدرسي : <strong>{toArDigits(st.matricule || st.id.substring(0, 8))}</strong></div>
             <div>تاريخ الميلاد : <strong>{st.birth_date ? toArDigits(new Date(st.birth_date).toLocaleDateString('fr-FR')) : '-'}</strong></div>
             <div>مكان الميلاد : <strong>{st.birth_place || '-'}</strong></div>
             <div>القسم / الصف : <strong>{classData?.name || '-'}</strong></div>
@@ -2338,28 +2350,28 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
         {/* 4. Grades Table (100% Arabic) */}
         <table className="bulletin-classic-table">
           <thead>
-            <tr style={{backgroundColor: '#f8fafc'}}>
-              <th style={{width: '28%', textAlign: 'right', padding: '6px 8px'}}>المواد الدراسية</th>
-              <th style={{width: '8%', textAlign: 'center'}}>المعدل</th>
-              <th style={{width: '6%', textAlign: 'center'}}>المعامل</th>
-              <th style={{width: '9%', textAlign: 'center'}}>المجموع</th>
-              {showRank && <th style={{width: '7%', textAlign: 'center'}}>الترتيب</th>}
-              <th style={{width: '18%', textAlign: 'right', paddingRight: '8px'}}>التقدير والملاحظات</th>
-              {showTeacherNames && <th style={{width: '14%', textAlign: 'center'}}>اسم الأستاذ</th>}
-              <th style={{width: '10%', textAlign: 'center'}}>التوقيع</th>
+            <tr style={{ backgroundColor: '#f8fafc' }}>
+              <th style={{ width: '28%', textAlign: 'right', padding: '6px 8px' }}>المواد الدراسية</th>
+              <th style={{ width: '8%', textAlign: 'center' }}>المعدل</th>
+              <th style={{ width: '6%', textAlign: 'center' }}>المعامل</th>
+              <th style={{ width: '9%', textAlign: 'center' }}>المجموع</th>
+              {showRank && <th style={{ width: '7%', textAlign: 'center' }}>الترتيب</th>}
+              <th style={{ width: '18%', textAlign: 'right', paddingRight: '8px' }}>التقدير والملاحظات</th>
+              {showTeacherNames && <th style={{ width: '14%', textAlign: 'center' }}>اسم الأستاذ</th>}
+              <th style={{ width: '10%', textAlign: 'center' }}>التوقيع</th>
             </tr>
           </thead>
           <tbody>
             {renderArabicGroup('التعليم العربي والإسلامي', groupeIslamique, '#dcfce7')}
             {renderArabicGroup('التعليم العام والمواد الأساسية', groupeGeneral, '#e0f2fe')}
             {renderArabicGroup('مواد أخرى والأنشطة', groupeAutres, '#f1f5f9')}
-            
+
             <tr className="bulletin-classic-totaux">
-              <td colSpan={2} style={{fontWeight: 'bold', padding: '6px 8px', textAlign: 'right'}}>
+              <td colSpan={2} style={{ fontWeight: 'bold', padding: '6px 8px', textAlign: 'right' }}>
                 <span>المجموع العام</span>
               </td>
-              <td style={{fontWeight: 'bold', textAlign: 'center'}}>{toArDigits(stats.totalSubjectCoefs)}</td>
-              <td style={{fontWeight: 'bold', textAlign: 'center'}}>{toArDigits(formatNum(stats.totalWeightedScore, 1))}</td>
+              <td style={{ fontWeight: 'bold', textAlign: 'center' }}>{toArDigits(stats.totalSubjectCoefs)}</td>
+              <td style={{ fontWeight: 'bold', textAlign: 'center' }}>{toArDigits(formatNum(stats.totalWeightedScore, 1))}</td>
               <td colSpan={(showRank ? 1 : 0) + 1 + (showTeacherNames ? 1 : 0) + 1}></td>
             </tr>
           </tbody>
@@ -2370,36 +2382,36 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
           <tbody>
             <tr>
               {/* Right Column: Trimestres */}
-              <td style={{width: '38%', verticalAlign: 'top', padding: 0}}>
-                <table style={{width: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.78rem'}}>
+              <td style={{ width: '38%', verticalAlign: 'top', padding: 0 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.78rem' }}>
                   <thead>
                     <tr>
-                      <th style={{border: 'none', borderBottom: '1px solid black', borderLeft: '1px solid black', width: '33%', textAlign: 'center', padding: '3px'}}>الفترة ١ (ف ١)</th>
-                      <th style={{border: 'none', borderBottom: '1px solid black', borderLeft: '1px solid black', width: '33%', textAlign: 'center', padding: '3px'}}>الفترة ٢ (ف ٢)</th>
-                      <th style={{border: 'none', borderBottom: '1px solid black', width: '34%', textAlign: 'center', padding: '3px'}}>الفترة ٣ (ف ٣)</th>
+                      <th style={{ border: 'none', borderBottom: '1px solid black', borderLeft: '1px solid black', width: '33%', textAlign: 'center', padding: '3px' }}>الفترة ١ (ف ١)</th>
+                      <th style={{ border: 'none', borderBottom: '1px solid black', borderLeft: '1px solid black', width: '33%', textAlign: 'center', padding: '3px' }}>الفترة ٢ (ف ٢)</th>
+                      <th style={{ border: 'none', borderBottom: '1px solid black', width: '34%', textAlign: 'center', padding: '3px' }}>الفترة ٣ (ف ٣)</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td style={{border: 'none', borderBottom: '1px solid black', borderLeft: '1px solid black', textAlign: 'center', padding: '4px'}}>
+                      <td style={{ border: 'none', borderBottom: '1px solid black', borderLeft: '1px solid black', textAlign: 'center', padding: '4px' }}>
                         المعدل : <strong>{period === '1er Trimestre' ? toArDigits(formatNum(stats.generalAverage, 2)) : '-'}</strong>
                       </td>
-                      <td style={{border: 'none', borderBottom: '1px solid black', borderLeft: '1px solid black', textAlign: 'center', padding: '4px'}}>
+                      <td style={{ border: 'none', borderBottom: '1px solid black', borderLeft: '1px solid black', textAlign: 'center', padding: '4px' }}>
                         المعدل : <strong>{period === '2ème Trimestre' ? toArDigits(formatNum(stats.generalAverage, 2)) : '-'}</strong>
                       </td>
-                      <td style={{border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '4px'}}>
+                      <td style={{ border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '4px' }}>
                         المعدل : <strong>{period === '3ème Trimestre' ? toArDigits(formatNum(stats.generalAverage, 2)) : '-'}</strong>
                       </td>
                     </tr>
                     {showRank && (
                       <tr>
-                        <td style={{border: 'none', borderLeft: '1px solid black', textAlign: 'center', padding: '4px'}}>
+                        <td style={{ border: 'none', borderLeft: '1px solid black', textAlign: 'center', padding: '4px' }}>
                           الترتيب : <strong>{period === '1er Trimestre' ? toArDigits(stats.rank) : '-'}</strong>
                         </td>
-                        <td style={{border: 'none', borderLeft: '1px solid black', textAlign: 'center', padding: '4px'}}>
+                        <td style={{ border: 'none', borderLeft: '1px solid black', textAlign: 'center', padding: '4px' }}>
                           الترتيب : <strong>{period === '2ème Trimestre' ? toArDigits(stats.rank) : '-'}</strong>
                         </td>
-                        <td style={{border: 'none', textAlign: 'center', padding: '4px'}}>
+                        <td style={{ border: 'none', textAlign: 'center', padding: '4px' }}>
                           الترتيب : <strong>{period === '3ème Trimestre' ? toArDigits(stats.rank) : '-'}</strong>
                         </td>
                       </tr>
@@ -2409,51 +2421,51 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
               </td>
 
               {/* Center Column: General Average */}
-              <td style={{width: '32%', textAlign: 'center', verticalAlign: 'middle', borderRight: '2px solid black', borderLeft: '2px solid black', padding: '6px', backgroundColor: '#f8fafc'}}>
-                <p style={{fontWeight: 'bold', marginBottom: '2px', fontSize: '0.85rem'}}>
+              <td style={{ width: '32%', textAlign: 'center', verticalAlign: 'middle', borderRight: '2px solid black', borderLeft: '2px solid black', padding: '6px', backgroundColor: '#f8fafc' }}>
+                <p style={{ fontWeight: 'bold', marginBottom: '2px', fontSize: '0.85rem' }}>
                   المعدل الدوري العام
                 </p>
-                <p style={{fontSize: '1.5rem', fontWeight: 'bold', margin: '3px 0', color: brandColor}}>
+                <p style={{ fontSize: '1.5rem', fontWeight: 'bold', margin: '3px 0', color: brandColor }}>
                   {toArDigits(formatNum(stats.generalAverage, 2))} / ٢٠
                 </p>
                 {showRank && (
-                  <p style={{margin: 0, fontSize: '0.85rem'}}>
-                    الترتيب : <strong style={{fontSize: '1.15rem'}}>{toArDigits(stats.rank)}</strong>
+                  <p style={{ margin: 0, fontSize: '0.85rem' }}>
+                    الترتيب : <strong style={{ fontSize: '1.15rem' }}>{toArDigits(stats.rank)}</strong>
                   </p>
                 )}
-                <div style={{marginTop: '4px', fontSize: '0.82rem', fontWeight: 'bold', color: '#15803d'}}>
+                <div style={{ marginTop: '4px', fontSize: '0.82rem', fontWeight: 'bold', color: '#15803d' }}>
                   {getArabicAppreciation(stats.generalAverage)}
                 </div>
               </td>
 
               {/* Left Column: Class Stats */}
-              <td style={{width: '30%', verticalAlign: 'top', padding: 0}}>
+              <td style={{ width: '30%', verticalAlign: 'top', padding: 0 }}>
                 {showClassStats ? (
-                  <table style={{width: '100%', height: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.78rem'}}>
+                  <table style={{ width: '100%', height: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.78rem' }}>
                     <thead>
                       <tr>
-                        <th colSpan={2} style={{border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '3px'}}>
+                        <th colSpan={2} style={{ border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '3px' }}>
                           نتائج القسم
                         </th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr>
-                        <td style={{border: 'none', borderBottom: '1px solid black', borderLeft: '1px solid black', padding: '3px 6px', textAlign: 'right'}}>معدل القسم</td>
-                        <td style={{border: 'none', borderBottom: '1px solid black', textAlign: 'center', fontWeight: 'bold'}}>{toArDigits(formatNum(classAvg, 2))}</td>
+                        <td style={{ border: 'none', borderBottom: '1px solid black', borderLeft: '1px solid black', padding: '3px 6px', textAlign: 'right' }}>معدل القسم</td>
+                        <td style={{ border: 'none', borderBottom: '1px solid black', textAlign: 'center', fontWeight: 'bold' }}>{toArDigits(formatNum(classAvg, 2))}</td>
                       </tr>
                       <tr>
-                        <td style={{border: 'none', borderBottom: '1px solid black', borderLeft: '1px solid black', padding: '3px 6px', textAlign: 'right'}}>أدنى درجة</td>
-                        <td style={{border: 'none', borderBottom: '1px solid black', textAlign: 'center'}}>{toArDigits(formatNum(classMin, 2))}</td>
+                        <td style={{ border: 'none', borderBottom: '1px solid black', borderLeft: '1px solid black', padding: '3px 6px', textAlign: 'right' }}>أدنى درجة</td>
+                        <td style={{ border: 'none', borderBottom: '1px solid black', textAlign: 'center' }}>{toArDigits(formatNum(classMin, 2))}</td>
                       </tr>
                       <tr>
-                        <td style={{border: 'none', borderLeft: '1px solid black', padding: '3px 6px', textAlign: 'right'}}>أعلى درجة</td>
-                        <td style={{border: 'none', textAlign: 'center'}}>{toArDigits(formatNum(classMax, 2))}</td>
+                        <td style={{ border: 'none', borderLeft: '1px solid black', padding: '3px 6px', textAlign: 'right' }}>أعلى درجة</td>
+                        <td style={{ border: 'none', textAlign: 'center' }}>{toArDigits(formatNum(classMax, 2))}</td>
                       </tr>
                     </tbody>
                   </table>
                 ) : (
-                  <div style={{padding: '10px', textAlign: 'center', fontSize: '0.8rem', color: '#64748b'}}>الإحصائيات محجوبة</div>
+                  <div style={{ padding: '10px', textAlign: 'center', fontSize: '0.8rem', color: '#64748b' }}>الإحصائيات محجوبة</div>
                 )}
               </td>
             </tr>
@@ -2462,77 +2474,77 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
 
         {/* 6. Signatures & Honors Box (Arabic) */}
         {showSignatures && (
-          <table className="bulletin-classic-table bulletin-classic-bottom-table" style={{borderTop: 'none'}}>
+          <table className="bulletin-classic-table bulletin-classic-bottom-table" style={{ borderTop: 'none' }}>
             <tbody>
               <tr>
                 {/* Honors */}
-                <td style={{width: '34%', verticalAlign: 'top', padding: 0}}>
+                <td style={{ width: '34%', verticalAlign: 'top', padding: 0 }}>
                   {showHonorRoll ? (
-                    <table style={{width: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.72rem'}}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', border: 'none', fontSize: '0.72rem' }}>
                       <thead>
                         <tr>
-                          <th style={{border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '2px'}}>
+                          <th style={{ border: 'none', borderBottom: '1px solid black', textAlign: 'center', padding: '2px' }}>
                             لوحة الشرف والتشريفات
                           </th>
                         </tr>
                       </thead>
                       <tbody>
-                        <tr style={{backgroundColor: stats.generalAverage >= 14 ? '#dcfce7' : 'transparent'}}>
-                          <td style={{border: 'none', borderBottom: '1px solid black', padding: '2px 6px', textAlign: 'right'}}>
+                        <tr style={{ backgroundColor: stats.generalAverage >= 14 ? '#dcfce7' : 'transparent' }}>
+                          <td style={{ border: 'none', borderBottom: '1px solid black', padding: '2px 6px', textAlign: 'right' }}>
                             لوحة الشرف + تهنئة {stats.generalAverage >= 16 ? '⭐' : ''}
                           </td>
                         </tr>
-                        <tr style={{backgroundColor: stats.generalAverage >= 12 && stats.generalAverage < 14 ? '#dcfce7' : 'transparent'}}>
-                          <td style={{border: 'none', borderBottom: '1px solid black', padding: '2px 6px', textAlign: 'right'}}>
+                        <tr style={{ backgroundColor: stats.generalAverage >= 12 && stats.generalAverage < 14 ? '#dcfce7' : 'transparent' }}>
+                          <td style={{ border: 'none', borderBottom: '1px solid black', padding: '2px 6px', textAlign: 'right' }}>
                             لوحة الشرف + تشجيع
                           </td>
                         </tr>
-                        <tr style={{backgroundColor: stats.generalAverage >= 10 && stats.generalAverage < 12 ? '#f1f5f9' : 'transparent'}}>
-                          <td style={{border: 'none', borderBottom: '1px solid black', padding: '2px 6px', textAlign: 'right'}}>
+                        <tr style={{ backgroundColor: stats.generalAverage >= 10 && stats.generalAverage < 12 ? '#f1f5f9' : 'transparent' }}>
+                          <td style={{ border: 'none', borderBottom: '1px solid black', padding: '2px 6px', textAlign: 'right' }}>
                             لوحة الشرف
                           </td>
                         </tr>
-                        <tr><td style={{border: 'none', borderBottom: '1px solid black', padding: '2px 6px', fontWeight: 'bold', backgroundColor: '#f8fafc', textAlign: 'right'}}>تأشير وتوقيع الولي</td></tr>
-                        <tr><td style={{border: 'none', height: '24px', padding: '2px 6px'}}></td></tr>
+                        <tr><td style={{ border: 'none', borderBottom: '1px solid black', padding: '2px 6px', fontWeight: 'bold', backgroundColor: '#f8fafc', textAlign: 'right' }}>تأشير وتوقيع الولي</td></tr>
+                        <tr><td style={{ border: 'none', height: '24px', padding: '2px 6px' }}></td></tr>
                       </tbody>
                     </table>
                   ) : (
-                    <div style={{padding: '12px', fontSize: '0.75rem', color: '#64748b', textAlign: 'center'}}>التقدير العام : <strong>{getArabicAppreciation(stats.generalAverage)}</strong></div>
+                    <div style={{ padding: '12px', fontSize: '0.75rem', color: '#64748b', textAlign: 'center' }}>التقدير العام : <strong>{getArabicAppreciation(stats.generalAverage)}</strong></div>
                   )}
                 </td>
 
                 {/* Teachers Appreciations */}
-                <td style={{width: '33%', textAlign: 'center', verticalAlign: 'top', padding: '6px', borderRight: '2px solid black', borderLeft: '2px solid black'}}>
-                  <p style={{fontWeight: 'bold', textDecoration: 'underline', marginBottom: '6px', fontSize: '0.82rem'}}>
+                <td style={{ width: '33%', textAlign: 'center', verticalAlign: 'top', padding: '6px', borderRight: '2px solid black', borderLeft: '2px solid black' }}>
+                  <p style={{ fontWeight: 'bold', textDecoration: 'underline', marginBottom: '6px', fontSize: '0.82rem' }}>
                     تقدير المدرسين وقرار المجلس
                   </p>
-                  <p style={{marginBottom: '6px', fontSize: '0.8rem'}}>ناجح(ة) إلى المستوى الأعلى</p>
-                  <p style={{fontSize: '0.75rem', fontStyle: 'italic', color: '#64748b', marginBottom: '20px'}}>ملاحظات وتوجيهات الأستاذ</p>
-                  <p style={{fontWeight: 'bold', fontSize: '0.8rem', margin: 0}}>الأستاذ الرئيسي</p>
+                  <p style={{ marginBottom: '6px', fontSize: '0.8rem' }}>ناجح(ة) إلى المستوى الأعلى</p>
+                  <p style={{ fontSize: '0.75rem', fontStyle: 'italic', color: '#64748b', marginBottom: '20px' }}>ملاحظات وتوجيهات الأستاذ</p>
+                  <p style={{ fontWeight: 'bold', fontSize: '0.8rem', margin: 0 }}>الأستاذ الرئيسي</p>
                 </td>
 
                 {/* Direction & Stamp */}
-                <td style={{width: '33%', textAlign: 'center', verticalAlign: 'top', padding: '6px', position: 'relative'}}>
-                  <div style={{display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between'}}>
+                <td style={{ width: '33%', textAlign: 'center', verticalAlign: 'top', padding: '6px', position: 'relative' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between' }}>
                     <div>
-                      <p style={{fontWeight: 'bold', fontSize: '0.82rem', margin: '0 0 2px 0'}}>
+                      <p style={{ fontWeight: 'bold', fontSize: '0.82rem', margin: '0 0 2px 0' }}>
                         تأشير وختم مدير المؤسسة
                       </p>
                     </div>
-                    
-                    <div style={{margin: '6px 0', fontSize: '0.75rem'}}>
-                      <p style={{margin: 0}}>حرر في {schoolInfo?.city || drenText || 'ديفو'} بتاريخ :</p>
-                      <p style={{margin: '2px 0 0 0', fontWeight: 'bold'}}>{toArDigits(getHijriDate())}</p>
+
+                    <div style={{ margin: '6px 0', fontSize: '0.75rem' }}>
+                      <p style={{ margin: 0 }}>حرر في {schoolInfo?.city || drenText || 'ديفو'} بتاريخ :</p>
+                      <p style={{ margin: '2px 0 0 0', fontWeight: 'bold' }}>{toArDigits(getHijriDate())}</p>
                     </div>
 
                     {stampUrl && (
-                      <div style={{margin: '4px 0'}}>
-                        <img src={stampUrl} alt="Cachet" style={{maxHeight: '45px', maxWidth: '100px', objectFit: 'contain', opacity: 0.85}} />
+                      <div style={{ margin: '4px 0' }}>
+                        <img src={stampUrl} alt="Cachet" style={{ maxHeight: '45px', maxWidth: '100px', objectFit: 'contain', opacity: 0.85 }} />
                       </div>
                     )}
 
                     <div>
-                      <p style={{fontSize: '0.82rem', fontWeight: 'bold', marginTop: stampUrl ? '2px' : '15px'}}>
+                      <p style={{ fontSize: '0.82rem', fontWeight: 'bold', marginTop: stampUrl ? '2px' : '15px' }}>
                         {schoolInfo?.principal_name || schoolInfo?.studies_director_name || 'إدارة المؤسسة'}
                       </p>
                     </div>
@@ -2555,52 +2567,52 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
     return (
       <div key={st.id} className="bulletin-primary-page" dir={isAr ? "rtl" : "ltr"}>
         {/* Playful Header */}
-        <div style={{backgroundColor: `${brandColor}12`, border: `2px dashed ${brandColor}`, borderRadius: '16px', padding: '12px 18px', marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: '14px'}}>
-            <img 
-              src={schoolInfo?.logo_url || '/logo-coran.jpg'} 
-              alt="Logo" 
-              style={{width: '60px', height: '60px', borderRadius: '50%', objectFit: 'contain', border: `2px solid ${brandColor}`}} 
+        <div style={{ backgroundColor: `${brandColor}12`, border: `2px dashed ${brandColor}`, borderRadius: '16px', padding: '12px 18px', marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <img
+              src={schoolInfo?.logo_url || '/logo-coran.jpg'}
+              alt="Logo"
+              style={{ width: '60px', height: '60px', borderRadius: '50%', objectFit: 'contain', border: `2px solid ${brandColor}` }}
               onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo-coran.jpg'; }}
             />
             <div>
-              <h2 style={{margin: 0, fontSize: '1.2rem', color: brandColor, fontWeight: 800}}>
+              <h2 style={{ margin: 0, fontSize: '1.2rem', color: brandColor, fontWeight: 800 }}>
                 {schoolInfo?.school_name || "ÉCOLE PRIMAIRE"}
               </h2>
-              <p style={{margin: '2px 0 0 0', fontSize: '0.85rem', color: '#475569'}}>
+              <p style={{ margin: '2px 0 0 0', fontSize: '0.85rem', color: '#475569' }}>
                 🎒 Carnet d'Évaluation & de Réussite • <strong>{period}</strong>
               </p>
             </div>
           </div>
-          <div style={{textAlign: 'center', backgroundColor: 'white', padding: '6px 14px', borderRadius: '12px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)'}}>
-            <div style={{fontSize: '0.75rem', color: '#64748b'}}>Année Scolaire</div>
-            <div style={{fontSize: '0.9rem', fontWeight: 800, color: brandColor}}>{schoolInfo?.academic_year || '2025-2026'}</div>
+          <div style={{ textAlign: 'center', backgroundColor: 'white', padding: '6px 14px', borderRadius: '12px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>
+            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Année Scolaire</div>
+            <div style={{ fontSize: '0.9rem', fontWeight: 800, color: brandColor }}>{schoolInfo?.academic_year || '2025-2026'}</div>
           </div>
         </div>
 
         {/* Student Banner */}
-        <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', marginBottom: '12px'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: '12px'}}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', marginBottom: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             {showPhoto && st.photo_url ? (
-              <img src={st.photo_url} alt="Photo" style={{width: '45px', height: '45px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #cbd5e1'}} />
+              <img src={st.photo_url} alt="Photo" style={{ width: '45px', height: '45px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #cbd5e1' }} />
             ) : (
-              <span style={{fontSize: '2rem'}}>🎓</span>
+              <span style={{ fontSize: '2rem' }}>🎓</span>
             )}
             <div>
-              <div style={{fontSize: '1.05rem', fontWeight: 800, color: '#1e293b'}}>
+              <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#1e293b' }}>
                 {st.first_name?.toUpperCase()} {st.last_name?.toUpperCase()}
               </div>
-              <div style={{fontSize: '0.8rem', color: '#64748b'}}>Classe de : <strong>{classData?.name || 'CP/CE1/CM2'}</strong></div>
+              <div style={{ fontSize: '0.8rem', color: '#64748b' }}>Classe de : <strong>{classData?.name || 'CP/CE1/CM2'}</strong></div>
             </div>
           </div>
-          <div style={{textAlign: 'center', backgroundColor: '#f0fdf4', padding: '6px 16px', borderRadius: '10px', border: '1px solid #bbf7d0'}}>
-            <div style={{fontSize: '0.72rem', color: '#166534', fontWeight: 700}}>BILAN GÉNÉRAL</div>
-            <div style={{fontSize: '1.25rem', fontWeight: 900, color: '#15803d'}}>{formatNum(stats.generalAverage, 2)} /20</div>
+          <div style={{ textAlign: 'center', backgroundColor: '#f0fdf4', padding: '6px 16px', borderRadius: '10px', border: '1px solid #bbf7d0' }}>
+            <div style={{ fontSize: '0.72rem', color: '#166534', fontWeight: 700 }}>BILAN GÉNÉRAL</div>
+            <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#15803d' }}>{formatNum(stats.generalAverage, 2)} /20</div>
           </div>
         </div>
 
         {/* Primary Competencies Grid */}
-        <div style={{display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px', marginBottom: '12px'}}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px', marginBottom: '12px' }}>
           {subjects.filter(s => stats.subjects[s] !== undefined).map(s => {
             const val = stats.subjects[s];
             const maxScore = subjectMaxScores[s] || 20;
@@ -2610,16 +2622,16 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
             const isInProgress = note20 >= 8 && note20 < 12;
 
             return (
-              <div key={s} style={{backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+              <div key={s} style={{ backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                  <div style={{fontWeight: 700, fontSize: '0.85rem', color: '#1e293b'}}>{translateBulletinWord(s)}</div>
-                  <div style={{fontSize: '0.75rem', color: '#64748b'}}>{getAppreciation(val, maxScore)}</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#1e293b' }}>{translateBulletinWord(s)}</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{getAppreciation(val, maxScore)}</div>
                 </div>
-                <div style={{textAlign: 'right'}}>
-                  <div style={{fontWeight: 800, fontSize: '1rem', color: isAcquired ? '#15803d' : isInProgress ? '#d97706' : '#dc2626'}}>
-                    {formatNum(val, 1)} <span style={{fontSize: '0.75rem', color: '#94a3b8'}}>/ {maxScore}</span>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontWeight: 800, fontSize: '1rem', color: isAcquired ? '#15803d' : isInProgress ? '#d97706' : '#dc2626' }}>
+                    {formatNum(val, 1)} <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>/ {maxScore}</span>
                   </div>
-                  <div style={{fontSize: '0.7rem', fontWeight: 700, color: isAcquired ? '#16a34a' : isInProgress ? '#ca8a04' : '#dc2626'}}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: isAcquired ? '#16a34a' : isInProgress ? '#ca8a04' : '#dc2626' }}>
                     {isAcquired ? '✅ Acquis' : isInProgress ? '🔄 En cours' : '⚠️ À renforcer'}
                   </div>
                 </div>
@@ -2629,31 +2641,31 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
         </div>
 
         {/* Teacher Note & Encouragements */}
-        <div style={{backgroundColor: '#fefce8', border: '1px solid #fef08a', borderRadius: '12px', padding: '12px 16px', marginBottom: '12px'}}>
-          <div style={{fontWeight: 700, fontSize: '0.85rem', color: '#854d0e', marginBottom: '4px'}}>
+        <div style={{ backgroundColor: '#fefce8', border: '1px solid #fef08a', borderRadius: '12px', padding: '12px 16px', marginBottom: '12px' }}>
+          <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#854d0e', marginBottom: '4px' }}>
             🌟 Mot et Conseils de l'Enseignant(e) :
           </div>
-          <p style={{margin: 0, fontSize: '0.82rem', color: '#713f12', fontStyle: 'italic'}}>
-            {stats.generalAverage >= 14 
-              ? "Excellent trimestre ! Félicitations pour tes efforts réguliers, ton sérieux et ta participation active." 
-              : stats.generalAverage >= 10 
-              ? "Des résultats satisfaisants. Poursuis tes efforts avec confiance et régularité au prochain trimestre !"
-              : "Des difficultés constatées ce trimestre. Un travail plus régulier à la maison et plus d'attention en classe permettront de bien progresser."}
+          <p style={{ margin: 0, fontSize: '0.82rem', color: '#713f12', fontStyle: 'italic' }}>
+            {stats.generalAverage >= 14
+              ? "Excellent trimestre ! Félicitations pour tes efforts réguliers, ton sérieux et ta participation active."
+              : stats.generalAverage >= 10
+                ? "Des résultats satisfaisants. Poursuis tes efforts avec confiance et régularité au prochain trimestre !"
+                : "Des difficultés constatées ce trimestre. Un travail plus régulier à la maison et plus d'attention en classe permettront de bien progresser."}
           </p>
         </div>
 
         {/* Primary Signatures */}
-        <div style={{display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px', textAlign: 'center', fontSize: '0.78rem'}}>
-          <div style={{border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px', backgroundColor: 'white'}}>
-            <div style={{fontWeight: 700, color: '#475569'}}>Signature de l'Enseignant(e)</div>
-            <div style={{marginTop: '20px', fontStyle: 'italic', color: '#64748b'}}>Vu et approuvé</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px', textAlign: 'center', fontSize: '0.78rem' }}>
+          <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px', backgroundColor: 'white' }}>
+            <div style={{ fontWeight: 700, color: '#475569' }}>Signature de l'Enseignant(e)</div>
+            <div style={{ marginTop: '20px', fontStyle: 'italic', color: '#64748b' }}>Vu et approuvé</div>
           </div>
-          <div style={{border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px', backgroundColor: 'white', position: 'relative'}}>
-            <div style={{fontWeight: 700, color: '#475569'}}>Le Directeur / La Directrice</div>
+          <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px', backgroundColor: 'white', position: 'relative' }}>
+            <div style={{ fontWeight: 700, color: '#475569' }}>Le Directeur / La Directrice</div>
             {stampUrl && (
-              <img src={stampUrl} alt="Cachet" style={{maxHeight: '30px', maxWidth: '70px', objectFit: 'contain', margin: '2px 0'}} />
+              <img src={stampUrl} alt="Cachet" style={{ maxHeight: '30px', maxWidth: '70px', objectFit: 'contain', margin: '2px 0' }} />
             )}
-            <div style={{marginTop: stampUrl ? '0' : '20px', fontWeight: 600}}>
+            <div style={{ marginTop: stampUrl ? '0' : '20px', fontWeight: 600 }}>
               {schoolInfo?.principal_name || 'La Direction'}
             </div>
           </div>
