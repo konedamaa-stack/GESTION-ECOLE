@@ -3475,16 +3475,27 @@ function App() {
   };
 
 
-  const defaultSubjects = [
-    "Mathématiques", "Français", "Anglais", "Histoire-Géographie", "Physique-Chimie", "SVT", "EPS", "Philosophie", "Informatique", "Espagnol", "Allemand", "Arts Plastiques", "Éducation Musicale",
+  const activeSchoolForSubjects = adminSchools?.find((s: any) => s.id === currentSchoolId) || subdomainSchool || settingsData;
+  const hideFrenchDefaultSubjects = isAr || !schoolUsesAffectation(activeSchoolForSubjects);
+  const frenchDefaultSubjects = [
+    "Mathématiques", "Français", "Anglais", "Histoire-Géographie", "Physique-Chimie", "SVT", "EPS", "Philosophie", "Informatique", "Espagnol", "Allemand", "Arts Plastiques", "Éducation Musicale"
+  ];
+  const arabicDefaultSubjects = [
     "حفظ القرآن الكريم", "ترتيل القرآن", "تفسير القرآن", "أصول التفسير", "الحديث", "مصطلح الحديث", "الفقه", "أصول الفقه", "الفرائض", "التوحيد", "الأديان الفرق", "السيرة النبوية", "النحو", "الصرف", "البلاغة", "النصوص والأدب", "الإنشاء والمطالعة", "المطالعة", "المحادثة", "طرق التدريس", "الخطابة", "الخط", "الإملاء", "الرسم", "التاريخ", "التربية", "العلوم", "الجغرافية", "الرياضيات", "الفرنسية", "الإنجليزية", "لغة أنكو", "التكوين", "السلوك"
   ];
+  const frenchSubjectSet = new Set(frenchDefaultSubjects);
+  const defaultSubjects = hideFrenchDefaultSubjects
+    ? arabicDefaultSubjects
+    : [...frenchDefaultSubjects, ...arabicDefaultSubjects];
   const allSubjects = Array.from(new Set([
     ...defaultSubjects,
     ...customSubjects,
     ...classSubjectsData.map(cs => cs.subject),
     ...teachersData.flatMap(t => t.subject ? t.subject.split(',').map((s: string) => s.trim()) : [])
-  ])).filter(Boolean).sort();
+  ]))
+    .filter(Boolean)
+    .filter(s => !(hideFrenchDefaultSubjects && frenchSubjectSet.has(s)))
+    .sort();
 
   const renderDashboard = () => {
     // Computing Dynamic Data
