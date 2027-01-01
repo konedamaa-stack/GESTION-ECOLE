@@ -1636,19 +1636,19 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
                   <td className="ry-beige" style={{ textAlign: 'center', fontWeight: 700 }}>{getRyFrMention(t2Avg)}</td>
                   <td className="ry-beige" style={{ textAlign: 'center', fontWeight: 700 }}>{getRyFrMention(annualAvg)}</td>
                 </tr>
-                <tr>
-                  <td colSpan={2} style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                <tr className="ry-annual-row">
+                  <td colSpan={2} style={{ textAlign: 'center', fontWeight: 700 }}>
                     Moyenne Annuel :
                   </td>
-                  <td style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>
                     {fmtMoy(annualAvg, false)} /20
                   </td>
                 </tr>
-                <tr>
-                  <td colSpan={2} style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                <tr className="ry-annual-row">
+                  <td colSpan={2} style={{ textAlign: 'center', fontWeight: 700 }}>
                     Rang Annuel :
                   </td>
-                  <td style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>
                     {fmtRank(annualRank, false)}
                   </td>
                 </tr>
@@ -1743,19 +1743,19 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
                   <td style={{ textAlign: 'center', fontSize: '9px' }}>التقدير</td>
                   <td className="ry-beige" style={{ textAlign: 'center', fontWeight: 700 }}>{getRyArMention(hasT3 ? t3Avg : annualAvg)}</td>
                 </tr>
-                <tr>
-                  <td colSpan={3} style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                <tr className="ry-annual-row">
+                  <td colSpan={3} style={{ textAlign: 'center', fontWeight: 700 }}>
                     المعدل السنوي :
                   </td>
-                  <td colSpan={3} style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                  <td colSpan={3} style={{ textAlign: 'center', fontWeight: 700 }}>
                     {toArDigits(fmtMoy(annualAvg, false))} / {toArDigits(20)}
                   </td>
                 </tr>
-                <tr>
-                  <td colSpan={3} style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                <tr className="ry-annual-row">
+                  <td colSpan={3} style={{ textAlign: 'center', fontWeight: 700 }}>
                     الترتيب السنوي :
                   </td>
-                  <td colSpan={3} style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                  <td colSpan={3} style={{ textAlign: 'center', fontWeight: 700 }}>
                     {fmtRank(annualRank, true)}
                   </td>
                 </tr>

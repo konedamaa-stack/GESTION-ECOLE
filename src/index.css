@@ -969,49 +969,86 @@ html {
 }
 
 .ry-side-fr {
-  width: 53%;
+  width: 49.2%;
 }
 
 .ry-side-ar {
-  width: 45.5%;
+  width: 49.2%;
 }
 
 .ry-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   border: 1.5px solid #000000;
-  font-size: 10.5px;
+  font-size: 10px;
+  line-height: 1.15;
   background: #ffffff;
 }
 
 .ry-table th,
 .ry-table td {
   border: 1px solid #000000;
-  padding: 2.5px 4px;
+  padding: 2px 4px;
   color: #000000;
+  vertical-align: middle;
+  box-sizing: border-box;
 }
 
-.ry-table th {
+.ry-table thead tr {
+  height: 36px;
+}
+
+.ry-table thead th {
   font-weight: 700;
   text-align: center;
-  padding: 6px 3px;
+  padding: 3px 2px;
+  height: 36px;
   border-bottom: 1.5px solid #000000;
+}
+
+.ry-table tbody tr {
+  height: 24px;
+}
+
+.ry-table tbody td {
+  height: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ry-summary-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   border: 1.5px solid #000000;
   border-top: none;
-  font-size: 10.2px;
+  font-size: 10px;
+  line-height: 1.15;
   background: #ffffff;
+}
+
+.ry-summary-table tr {
+  height: 23px;
 }
 
 .ry-summary-table td,
 .ry-summary-table th {
   border: 1px solid #000000;
-  padding: 2.5px 4px;
+  padding: 2px 4px;
+  height: 23px;
   color: #000000;
+  vertical-align: middle;
+  white-space: nowrap;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.ry-summary-table tr.ry-annual-row,
+.ry-summary-table tr.ry-annual-row td {
+  height: 27px;
+  font-size: 11px;
 }
 
 .ry-beige {
