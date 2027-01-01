@@ -934,6 +934,92 @@ html {
   font-size: 11.5px;
 }
 
+/* 1d. RAYAT2 EXAMAIN BILINGUAL SIDE-BY-SIDE TEMPLATE (مدرسة راية الإسلام) */
+.bulletin-rayat-page {
+  background: #ffffff;
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 7mm 9mm;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  box-sizing: border-box;
+  font-family: Arial, 'Noto Naskh Arabic', 'Cairo', 'Tajawal', sans-serif;
+  color: #000000;
+  font-size: 11px;
+  line-height: 1.25;
+  border: 1px solid #cbd5e1;
+}
+
+.ry-top-grid {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  text-align: center;
+  font-size: 10.5px;
+  line-height: 1.45;
+  margin-bottom: 2px;
+}
+
+.ry-tables-wrap {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.ry-side-fr {
+  width: 53%;
+}
+
+.ry-side-ar {
+  width: 45.5%;
+}
+
+.ry-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1.5px solid #000000;
+  font-size: 10.5px;
+  background: #ffffff;
+}
+
+.ry-table th,
+.ry-table td {
+  border: 1px solid #000000;
+  padding: 2.5px 4px;
+  color: #000000;
+}
+
+.ry-table th {
+  font-weight: 700;
+  text-align: center;
+  padding: 6px 3px;
+  border-bottom: 1.5px solid #000000;
+}
+
+.ry-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1.5px solid #000000;
+  border-top: none;
+  font-size: 10.2px;
+  background: #ffffff;
+}
+
+.ry-summary-table td,
+.ry-summary-table th {
+  border: 1px solid #000000;
+  padding: 2.5px 4px;
+  color: #000000;
+}
+
+.ry-beige {
+  background-color: #f6edd9 !important;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
 /* 2. BILINGUAL / FRANCO-ARABE & MODERN TEMPLATE */
 .bulletin-bilingual-page,
 .bulletin-modern-page {
@@ -1112,6 +1198,7 @@ html {
   .bulletin-classic-page,
   .bulletin-dartawhid-page,
   .bulletin-taalim-page,
+  .bulletin-rayat-page,
   .bulletin-modern-page,
   .bulletin-bilingual-page,
   .bulletin-primary-page {

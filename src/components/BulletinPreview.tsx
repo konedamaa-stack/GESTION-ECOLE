@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { schoolUsesAffectation, isDarTawhidSchool, isTaalimQuranSchool } from '../utils/schoolConfig';
+import { schoolUsesAffectation, isDarTawhidSchool, isTaalimQuranSchool, isRayatExamSchool } from '../utils/schoolConfig';
 import { toArDigits, localizeDigits } from '../utils/arabicDigits';
 
 interface BulletinPreviewProps {
@@ -353,16 +353,27 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
     if (targetPeriod === period) {
       const avgs: Record<string, number> = {};
       const rks: Record<string, number> = {};
+      const totals: Record<string, number> = {};
+      const subjScores: Record<string, Record<string, number>> = {};
       let hasAny = false;
+      subjects.forEach(s => {
+        subjScores[s] = {};
+      });
       students.forEach(st => {
         const stStats = studentStats[st.id];
         if (stStats && stStats.totalSubjectCoefs > 0) {
           hasAny = true;
           avgs[st.id] = stStats.generalAverage;
           rks[st.id] = stStats.rank;
+          totals[st.id] = stStats.totalWeightedScore;
+          subjects.forEach(s => {
+            if (stStats.subjects[s] !== undefined) {
+              subjScores[s][st.id] = stStats.subjects[s];
+            }
+          });
         }
       });
-      return hasAny ? { averages: avgs, ranks: rks } : null;
+      return hasAny ? { averages: avgs, ranks: rks, totals, subjScores, subjRanks: subjectRanks, subjects } : null;
     }
 
     const pEvals = evaluations.filter(e => e.class_id === classData?.id && e.period === targetPeriod);
@@ -372,6 +383,14 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
     if (pGrades.length === 0) return null;
 
     const pSubjects = Array.from(new Set(pEvals.map(e => e.subject)));
+    const subjScores: Record<string, Record<string, number>> = {};
+    const subjRanks: Record<string, Record<string, number>> = {};
+    const totals: Record<string, number> = {};
+    pSubjects.forEach(s => {
+      subjScores[s] = {};
+      subjRanks[s] = {};
+    });
+
     const pRanking: { id: string; avg: number; hasData: boolean }[] = [];
 
     students.forEach(st => {
@@ -381,21 +400,42 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
         const sEvals = pEvals.filter(e => e.subject === subj);
         const sEvalIds = sEvals.map(e => e.id);
         const coef = getSubjectCoef(subj);
+        const sMax = sEvals[0]?.max_score || 20;
         const sGrades = pGrades.filter(g => g.student_id === st.id && sEvalIds.includes(g.evaluation_id));
         if (sGrades.length > 0) {
           const sumNorm = sGrades.reduce((acc, curr) => {
             const ev = sEvals.find(e => e.id === curr.evaluation_id);
             const max = ev?.max_score || 20;
-            return acc + (curr.score / max * 20);
+            return acc + (curr.score / max * sMax);
           }, 0);
-          totalW += (sumNorm / sGrades.length) * coef;
+          const avgScore = sumNorm / sGrades.length;
+          subjScores[subj][st.id] = avgScore;
+          totalW += ((avgScore / sMax) * 20) * coef;
           totalC += coef;
         }
       });
+      totals[st.id] = totalW;
       pRanking.push({ id: st.id, avg: totalC > 0 ? totalW / totalC : 0, hasData: totalC > 0 });
     });
 
     if (!pRanking.some(r => r.hasData)) return null;
+
+    pSubjects.forEach(subj => {
+      const list: { id: string; val: number }[] = [];
+      students.forEach(st => {
+        if (subjScores[subj][st.id] !== undefined) {
+          list.push({ id: st.id, val: subjScores[subj][st.id] });
+        }
+      });
+      list.sort((a, b) => b.val - a.val);
+      list.forEach((item, idx) => {
+        if (idx > 0 && item.val === list[idx - 1].val) {
+          subjRanks[subj][item.id] = subjRanks[subj][list[idx - 1].id];
+        } else {
+          subjRanks[subj][item.id] = idx + 1;
+        }
+      });
+    });
 
     pRanking.sort((a, b) => b.avg - a.avg);
     const avgs: Record<string, number> = {};
@@ -406,7 +446,7 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
         rks[r.id] = idx + 1;
       }
     });
-    return { averages: avgs, ranks: rks };
+    return { averages: avgs, ranks: rks, totals, subjScores, subjRanks, subjects: pSubjects };
   };
 
   const filteredStudents = students.filter(st => !targetStudentId || st.id === targetStudentId);
@@ -1233,16 +1273,16 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
     const s = (subject || '').trim();
     const map: Record<string, string> = {
       "Coran": "التجويد",
-      "Le Coran": "القرآن الكريم",
-      "CORAN": "القرآن الكريم",
+      "Le Coran": "القرآن",
+      "CORAN": "القرآن",
       "Mémorisation": "الحفظ",
       "Memorisation": "الحفظ",
       "Exégèse": "التفسير",
       "L'Exégèse": "التفسير",
       "Règles récitation Coran": "المجودة",
       "Hadith": "الحديث",
-      "Le Hadith": "الحديث النبوي",
-      "HADITH": "الحديث النبوي",
+      "Le Hadith": "الحديث",
+      "HADITH": "الحديث",
       "Tawhid": "التوحيد",
       "Unicité de Dieu": "التوحيد",
       "unicité de Dieu": "التوحيد",
@@ -1257,6 +1297,13 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
       "Calcul": "الحساب",
       "Le Calcul": "الحساب",
       "CALCUL": "الحساب",
+      "Enseignant pour enfants": "معلم الأطفال",
+      "Enseignant de lecture": "معلم القراءة",
+      "La Calligraphie": "الخط",
+      "Calligraphie": "الخط",
+      "L'Orthographe/Dictée": "الإملاء",
+      "Orthographe/Dictée": "الإملاء",
+      "Orthographe": "الإملاء",
       "Mathématiques": "الرياضيات",
       "Maths": "الرياضيات",
       "Français": "الفرنسية",
@@ -1290,6 +1337,460 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
       "Philosophie": "الفلسفة"
     };
     return map[s] || translateBulletinWord(s);
+  };
+
+  // ----------------------------------------------------
+  // TEMPLATE 1D: MODÈLE RAYAT AL-ISLAM (RAYAT2EXAM)
+  // ----------------------------------------------------
+  const renderRayatExam = (st: any) => {
+    const stats = studentStats[st.id];
+    const rT1 = t1Summary || computePeriodStats('1er Semestre');
+    const rT2 = t2Summary || computePeriodStats('2ème Semestre');
+    const rT3 = t3Summary;
+    const hasT3 = Boolean(rT3 && Object.keys(rT3.averages || {}).length > 0);
+
+    const allSubjSet = new Set<string>([
+      ...(rT1?.subjects || []),
+      ...(rT2?.subjects || []),
+      ...(rT3?.subjects || []),
+      ...subjects
+    ]);
+    const studentSubjs = Array.from(allSubjSet).filter(
+      s =>
+        rT1?.subjScores?.[s]?.[st.id] !== undefined ||
+        rT2?.subjScores?.[s]?.[st.id] !== undefined ||
+        rT3?.subjScores?.[s]?.[st.id] !== undefined ||
+        stats.subjects[s] !== undefined
+    );
+
+    const getFrRayatName = (subj: string) => {
+      const raw = String(subj || '').normalize('NFC').trim();
+      const k = normalizeSubjectKey(subj);
+      if (raw === 'القرآن' || raw === 'القران' || k.includes('coran') || raw.includes('قرآن')) return 'Le Coran';
+      if (raw === 'الحديث' || k.includes('hadith')) return 'Le Hadith';
+      if (raw === 'التوحيد' || k.includes('tawhid') || k.includes('unicite')) return "L'Unicité - Tawhid";
+      if (raw === 'الفقه' || k.includes('fiqh') || k.includes('jurisprudence')) return 'La Jurisprudence - Fiqh';
+      if (raw === 'الحساب' || k === 'calcul' || k === 'le calcul') return 'Le Calcul';
+      if (raw.includes('معلم الأطفال') || raw.includes('معلم الاطفال') || k.includes('enseignant pour enfants')) return 'Enseignant pour enfants';
+      if (raw.includes('معلم القراءة') || k.includes('enseignant de lecture')) return 'Enseignant de lecture';
+      if (raw === 'الخط' || k.includes('calligraphie')) return 'La Calligraphie';
+      if (raw === 'الإملاء' || raw === 'الاملاء' || k.includes('orthographe') || k.includes('dictee')) return "L'Orthographe/Dictée";
+      return subj;
+    };
+
+    const getArRayatName = (subj: string) => {
+      const k = normalizeSubjectKey(subj);
+      if (/[\u0600-\u06FF]/.test(subj)) return subj;
+      if (k.includes('coran')) return 'القرآن';
+      if (k.includes('hadith')) return 'الحديث';
+      if (k.includes('tawhid') || k.includes('unicite')) return 'التوحيد';
+      if (k.includes('fiqh') || k.includes('jurisprudence')) return 'الفقه';
+      if (k.includes('calcul')) return 'الحساب';
+      if (k.includes('enseignant pour enfants')) return 'معلم الأطفال';
+      if (k.includes('enseignant de lecture')) return 'معلم القراءة';
+      if (k.includes('calligraphie')) return 'الخط';
+      if (k.includes('orthographe') || k.includes('dictee')) return 'الإملاء';
+      return getSubjectArabicName(subj);
+    };
+
+    const fmtScore = (val: number | undefined, useArabic: boolean) => {
+      if (val === undefined || val === null || isNaN(val)) return '';
+      const rounded = Number(val.toFixed(1));
+      const formatted = new Intl.NumberFormat('fr-FR', {
+        minimumFractionDigits: rounded % 1 === 0 ? 0 : 1,
+        maximumFractionDigits: 1
+      }).format(rounded);
+      return useArabic ? toArDigits(formatted) : formatted;
+    };
+
+    const fmtMoy = (val: number | undefined, useArabic: boolean) => {
+      if (val === undefined || val === null || isNaN(val)) return '-';
+      const formatted = new Intl.NumberFormat('fr-FR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(val);
+      return useArabic ? toArDigits(formatted) : formatted;
+    };
+
+    const fmtRank = (rk: number | undefined, useArabic: boolean) => {
+      if (rk === undefined || rk === null || isNaN(rk)) return '-';
+      return useArabic ? toArDigits(rk) : String(rk);
+    };
+
+    const t1Total = rT1?.totals?.[st.id];
+    const t2Total = rT2?.totals?.[st.id];
+    const t3Total = rT3?.totals?.[st.id];
+    const t1Avg = rT1?.averages?.[st.id];
+    const t2Avg = rT2?.averages?.[st.id];
+    const t3Avg = rT3?.averages?.[st.id];
+    const t1Rk = rT1?.ranks?.[st.id];
+    const t2Rk = rT2?.ranks?.[st.id];
+    const t3Rk = rT3?.ranks?.[st.id];
+
+    const availableAvgs = [t1Avg, t2Avg, t3Avg].filter((v): v is number => v !== undefined && v !== null && !isNaN(v));
+    const annualAvg = availableAvgs.length > 0
+      ? availableAvgs.reduce((a, b) => a + b, 0) / availableAvgs.length
+      : stats.generalAverage;
+
+    const annualTotalsSum = [t1Total, t2Total, t3Total]
+      .filter((v): v is number => v !== undefined && v !== null && !isNaN(v))
+      .reduce((a, b) => a + b, 0);
+
+    const annualRank = (() => {
+      const rows = students.map(sItem => {
+        const vals = [rT1?.averages?.[sItem.id], rT2?.averages?.[sItem.id], rT3?.averages?.[sItem.id]]
+          .filter((v): v is number => v !== undefined && v !== null && !isNaN(v));
+        const a = vals.length > 0 ? vals.reduce((x, y) => x + y, 0) / vals.length : (studentStats[sItem.id]?.generalAverage || 0);
+        return { id: sItem.id, avg: a };
+      });
+      rows.sort((a, b) => b.avg - a.avg);
+      const foundIdx = rows.findIndex(r => r.id === st.id);
+      return foundIdx >= 0 ? foundIdx + 1 : stats.rank;
+    })();
+
+    const getRyFrMention = (avg: number | undefined) => {
+      if (avg === undefined || avg === null || isNaN(avg)) return '-';
+      if (avg >= 16) return 'Excellent';
+      if (avg >= 14) return 'Très Bien';
+      if (avg >= 12) return 'Assez Bien';
+      if (avg >= 10) return 'Passable';
+      if (avg >= 8) return 'Insuffisant';
+      return 'Faible';
+    };
+
+    const getRyArMention = (avg: number | undefined) => {
+      if (avg === undefined || avg === null || isNaN(avg)) return '-';
+      if (avg >= 16) return 'ممتاز';
+      if (avg >= 14) return 'جيد جدا';
+      if (avg >= 12) return 'جيد';
+      if (avg >= 10) return 'مقبول';
+      if (avg >= 8) return 'غير كاف';
+      return 'ضعيف';
+    };
+
+    const periodAr =
+      period === '1er Trimestre' ? 'الفترة الأولى'
+        : period === '2ème Trimestre' ? 'الفترة الثانية'
+          : period === '3ème Trimestre' ? 'الفترة الثالثة'
+            : period === '1er Semestre' ? 'الفصل الأول'
+              : period === '2ème Semestre' ? 'الفصل الثاني'
+                : (period || 'الفترة الثانية');
+
+    const schoolNameAr = schoolInfo?.school_name_ar || 'مدرسة راية الإسلام';
+    const schoolNameFr = (() => {
+      const raw = (schoolInfo?.school_name || schoolInfo?.name || '').trim();
+      if (!raw || raw.toUpperCase() === 'RAYAT2 EXAMAIN') return 'MADRADDAT RAYATIL ISLAM';
+      return raw.toUpperCase();
+    })();
+
+    const academicYearStr = schoolInfo?.academic_year || `${new Date().getFullYear()} - ${new Date().getFullYear() + 1}`;
+    const todayFr = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const cityFr = schoolInfo?.city || 'Divo';
+    const cityAr = schoolInfo?.city_ar || 'ديفو';
+    const isAdmitted = annualAvg >= 10;
+
+    return (
+      <div key={st.id} className="bulletin-rayat-page">
+        {/* 1. Official Ministry Bilingual Header */}
+        <div className="ry-top-grid">
+          <div style={{ width: '37%' }}>
+            <div>REPUBLIQUE DE CÔTE D'IVOIRE</div>
+            <div>Union--Discipline--Travail</div>
+            <div>MINISTERE DE L'EDUCATION NATIONALE</div>
+          </div>
+          <div style={{ width: '26%', fontSize: '15px', fontWeight: 700, paddingTop: '2px' }}>
+            ! الله أكبر
+          </div>
+          <div style={{ width: '37%' }} dir="rtl">
+            <div>جمهورية كوت ديفوار</div>
+            <div>اتحاد - نظام - عمل</div>
+            <div>وزارة التربية الوطنية</div>
+          </div>
+        </div>
+
+        {/* 2. School Name & Title */}
+        <div style={{ textAlign: 'center', margin: '2px 0 4px 0' }}>
+          <div style={{ fontSize: '21px', fontWeight: 700, fontStyle: 'italic' }} dir="rtl">
+            {schoolNameAr}
+          </div>
+          <div style={{ fontSize: '14px', fontWeight: 700, fontStyle: 'italic', marginTop: '2px' }}>
+            {schoolNameFr}
+          </div>
+          <div style={{ fontSize: '16px', fontWeight: 700, marginTop: '4px' }} dir="rtl">
+            كشف الدرجات
+          </div>
+          <div style={{ fontSize: '14px', fontWeight: 700 }} dir="rtl">
+            {periodAr}
+          </div>
+        </div>
+
+        {/* 3. Student Identity Rows */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '13.5px', fontWeight: 700, fontStyle: 'italic', marginBottom: '2px' }}>
+          <div style={{ width: '28%' }}></div>
+          <div style={{ width: '32%', textAlign: 'center' }} dir="rtl">
+            متريكيل: &nbsp;&nbsp;&nbsp; {st.matricule || '-'}
+          </div>
+          <div style={{ width: '40%', textAlign: 'right', paddingRight: '10px' }} dir="rtl">
+            الاسم: &nbsp;&nbsp;&nbsp; {st.first_name || ''} {st.last_name || ''}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '13px', fontWeight: 700, fontStyle: 'italic', marginBottom: '2px' }}>
+          <div style={{ width: '28%', textAlign: 'center' }}>{academicYearStr}</div>
+          <div style={{ width: '32%', textAlign: 'center', fontSize: '14px' }} dir="rtl">العام الدراسي</div>
+          <div style={{ width: '40%', textAlign: 'center', fontSize: '14px' }} dir="rtl">{classData?.name || ''}</div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>
+          <div style={{ display: 'flex', gap: '48px', paddingLeft: '55px' }}>
+            <span>Effectif</span>
+            <span>{students.length}</span>
+          </div>
+          <div style={{ display: 'flex', gap: '36px', paddingRight: '55px' }} dir="rtl">
+            <span>عدد الطلاب</span>
+            <span>{toArDigits(students.length)}</span>
+          </div>
+        </div>
+
+        {/* 4. Side-by-Side Bilingual Tables */}
+        <div className="ry-tables-wrap">
+          {/* LEFT: FRENCH TABLE */}
+          <div className="ry-side-fr">
+            <table className="ry-table">
+              <thead>
+                <tr>
+                  <th style={{ width: hasT3 ? '36%' : '48%' }}>Matieres</th>
+                  <th style={{ width: hasT3 ? '11%' : '12%' }}>Trim 1</th>
+                  <th style={{ width: hasT3 ? '10%' : '12%' }}>Rang</th>
+                  <th style={{ width: hasT3 ? '11%' : '12%' }}>Trim 2</th>
+                  <th style={{ width: hasT3 ? '10%' : '16%' }}>Rang</th>
+                  {hasT3 && (
+                    <>
+                      <th style={{ width: '11%' }}>Trim 3</th>
+                      <th style={{ width: '11%' }}>Rang</th>
+                    </>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {studentSubjs.map(s => {
+                  const v1 = rT1?.subjScores?.[s]?.[st.id];
+                  const k1 = rT1?.subjRanks?.[s]?.[st.id];
+                  const v2 = rT2?.subjScores?.[s]?.[st.id];
+                  const k2 = rT2?.subjRanks?.[s]?.[st.id];
+                  const v3 = rT3?.subjScores?.[s]?.[st.id];
+                  const k3 = rT3?.subjRanks?.[s]?.[st.id];
+                  return (
+                    <tr key={s}>
+                      <td style={{ textAlign: 'left', fontWeight: 700, paddingLeft: '5px' }}>{getFrRayatName(s)}</td>
+                      <td style={{ textAlign: 'center', fontWeight: 700 }}>{fmtScore(v1, false)}</td>
+                      <td style={{ textAlign: 'center', fontWeight: 700 }}>{v1 !== undefined ? fmtRank(k1, false) : ''}</td>
+                      <td style={{ textAlign: 'center', fontWeight: 700 }}>{fmtScore(v2, false)}</td>
+                      <td style={{ textAlign: 'center', fontWeight: 700 }}>{v2 !== undefined ? fmtRank(k2, false) : ''}</td>
+                      {hasT3 && (
+                        <>
+                          <td style={{ textAlign: 'center', fontWeight: 700 }}>{fmtScore(v3, false)}</td>
+                          <td style={{ textAlign: 'center', fontWeight: 700 }}>{v3 !== undefined ? fmtRank(k3, false) : ''}</td>
+                        </>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            {/* Left Summary Block (Trimestre 1 | Trimestre 2 | Total) */}
+            <table className="ry-summary-table">
+              <tbody>
+                <tr>
+                  <th style={{ width: '33.3%', textAlign: 'center' }}>Trimestre 1</th>
+                  <th style={{ width: '33.4%', textAlign: 'center' }}>Trimestre 2</th>
+                  <th style={{ width: '33.3%', textAlign: 'center' }}>Total</th>
+                </tr>
+                <tr>
+                  <td><strong>Total:</strong> &nbsp; {t1Total !== undefined ? fmtScore(t1Total, false) : '-'}</td>
+                  <td><strong>Total:</strong> &nbsp; {t2Total !== undefined ? fmtScore(t2Total, false) : '-'}</td>
+                  <td><strong>Total:</strong> &nbsp; {annualTotalsSum > 0 ? fmtScore(annualTotalsSum, false) : '-'}</td>
+                </tr>
+                <tr>
+                  <td><strong>Moy:</strong> &nbsp; {fmtMoy(t1Avg, false)}</td>
+                  <td><strong>Moy:</strong> &nbsp; {fmtMoy(t2Avg, false)}</td>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>{fmtMoy(annualAvg, false)}</td>
+                </tr>
+                <tr>
+                  <td><strong>Rang:</strong> &nbsp; {fmtRank(t1Rk, false)}</td>
+                  <td><strong>Rang:</strong> &nbsp; {fmtRank(t2Rk, false)}</td>
+                  <td><strong>Rang:</strong> &nbsp; {fmtRank(annualRank, false)}</td>
+                </tr>
+                <tr>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>{getRyFrMention(t1Avg)}</td>
+                  <td className="ry-beige" style={{ textAlign: 'center', fontWeight: 700 }}>{getRyFrMention(t2Avg)}</td>
+                  <td className="ry-beige" style={{ textAlign: 'center', fontWeight: 700 }}>{getRyFrMention(annualAvg)}</td>
+                </tr>
+                <tr>
+                  <td colSpan={2} style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                    Moyenne Annuel :
+                  </td>
+                  <td style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                    {fmtMoy(annualAvg, false)} /20
+                  </td>
+                </tr>
+                <tr>
+                  <td colSpan={2} style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                    Rang Annuel :
+                  </td>
+                  <td style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                    {fmtRank(annualRank, false)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* RIGHT: ARABIC TABLE (RTL) */}
+          <div className="ry-side-ar" dir="rtl">
+            <table className="ry-table">
+              <thead>
+                <tr>
+                  <th style={{ width: hasT3 ? '34%' : '46%' }}>المواد</th>
+                  <th style={{ width: hasT3 ? '12%' : '14%' }}>الفترة<br />الأولى</th>
+                  <th style={{ width: hasT3 ? '10%' : '13%' }}>الترتيب</th>
+                  <th style={{ width: hasT3 ? '12%' : '14%' }}>الفترة<br />الثانية</th>
+                  <th style={{ width: hasT3 ? '10%' : '13%' }}>الترتيب</th>
+                  {hasT3 && (
+                    <>
+                      <th style={{ width: '12%' }}>الفترة<br />الثالثة</th>
+                      <th style={{ width: '10%' }}>الترتيب</th>
+                    </>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {studentSubjs.map(s => {
+                  const v1 = rT1?.subjScores?.[s]?.[st.id];
+                  const k1 = rT1?.subjRanks?.[s]?.[st.id];
+                  const v2 = rT2?.subjScores?.[s]?.[st.id];
+                  const k2 = rT2?.subjRanks?.[s]?.[st.id];
+                  const v3 = rT3?.subjScores?.[s]?.[st.id];
+                  const k3 = rT3?.subjRanks?.[s]?.[st.id];
+                  return (
+                    <tr key={s}>
+                      <td style={{ textAlign: 'right', fontWeight: 700, paddingRight: '5px' }}>{getArRayatName(s)}</td>
+                      <td style={{ textAlign: 'center', fontWeight: 700 }}>{fmtScore(v1, true)}</td>
+                      <td style={{ textAlign: 'center', fontWeight: 700 }}>{v1 !== undefined ? fmtRank(k1, true) : ''}</td>
+                      <td style={{ textAlign: 'center', fontWeight: 700 }}>{fmtScore(v2, true)}</td>
+                      <td style={{ textAlign: 'center', fontWeight: 700 }}>{v2 !== undefined ? fmtRank(k2, true) : ''}</td>
+                      {hasT3 && (
+                        <>
+                          <td style={{ textAlign: 'center', fontWeight: 700 }}>{fmtScore(v3, true)}</td>
+                          <td style={{ textAlign: 'center', fontWeight: 700 }}>{v3 !== undefined ? fmtRank(k3, true) : ''}</td>
+                        </>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            {/* Right Summary Block (الفترة الأولى | الفترة الثانية | الفترة الثالثة) */}
+            <table className="ry-summary-table">
+              <tbody>
+                <tr>
+                  <th colSpan={2} style={{ width: '33.3%', textAlign: 'center' }}>الفترة الأولى</th>
+                  <th colSpan={2} style={{ width: '33.4%', textAlign: 'center' }}>الفترة الثانية</th>
+                  <th colSpan={2} style={{ width: '33.3%', textAlign: 'center' }}>الفترة الثالثة</th>
+                </tr>
+                <tr>
+                  <td style={{ textAlign: 'center', fontSize: '9px' }}>المجموع</td>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>{t1Total !== undefined ? fmtScore(t1Total, true) : '-'}</td>
+                  <td style={{ textAlign: 'center', fontSize: '9px' }}>المجموع</td>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>{t2Total !== undefined ? fmtScore(t2Total, true) : '-'}</td>
+                  <td style={{ textAlign: 'center', fontSize: '9px' }}>المجموع</td>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>
+                    {hasT3 ? (t3Total !== undefined ? fmtScore(t3Total, true) : '-') : (annualTotalsSum > 0 ? fmtScore(annualTotalsSum, true) : '-')}
+                  </td>
+                </tr>
+                <tr>
+                  <td style={{ textAlign: 'center', fontSize: '9px' }}>المعدل</td>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>{fmtMoy(t1Avg, true)}</td>
+                  <td style={{ textAlign: 'center', fontSize: '9px' }}>المعدل</td>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>{fmtMoy(t2Avg, true)}</td>
+                  <td style={{ textAlign: 'center', fontSize: '9px' }}>المعدل</td>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>{fmtMoy(hasT3 ? t3Avg : annualAvg, true)}</td>
+                </tr>
+                <tr>
+                  <td style={{ textAlign: 'center', fontSize: '9px' }}>الترتيب</td>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>{fmtRank(t1Rk, true)}</td>
+                  <td style={{ textAlign: 'center', fontSize: '9px' }}>الترتيب</td>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>{fmtRank(t2Rk, true)}</td>
+                  <td style={{ textAlign: 'center', fontSize: '9px' }}>الترتيب</td>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>{fmtRank(hasT3 ? t3Rk : annualRank, true)}</td>
+                </tr>
+                <tr>
+                  <td style={{ textAlign: 'center', fontSize: '9px' }}>التقدير</td>
+                  <td className="ry-beige" style={{ textAlign: 'center', fontWeight: 700 }}>{getRyArMention(t1Avg)}</td>
+                  <td style={{ textAlign: 'center', fontSize: '9px' }}>التقدير</td>
+                  <td className="ry-beige" style={{ textAlign: 'center', fontWeight: 700 }}>{getRyArMention(t2Avg)}</td>
+                  <td style={{ textAlign: 'center', fontSize: '9px' }}>التقدير</td>
+                  <td className="ry-beige" style={{ textAlign: 'center', fontWeight: 700 }}>{getRyArMention(hasT3 ? t3Avg : annualAvg)}</td>
+                </tr>
+                <tr>
+                  <td colSpan={3} style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                    المعدل السنوي :
+                  </td>
+                  <td colSpan={3} style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                    {toArDigits(fmtMoy(annualAvg, false))} / {toArDigits(20)}
+                  </td>
+                </tr>
+                <tr>
+                  <td colSpan={3} style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                    الترتيب السنوي :
+                  </td>
+                  <td colSpan={3} style={{ textAlign: 'center', fontWeight: 700, padding: '5px 4px', fontSize: '11.5px' }}>
+                    {fmtRank(annualRank, true)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* 5. Result & Visas */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: '18px', padding: '0 24px', textAlign: 'center' }}>
+          <div>
+            <div style={{ fontSize: '13px', fontWeight: 700 }}>تقدير المدرسين</div>
+            <div style={{ fontSize: '12px', fontWeight: 700, textDecoration: 'underline', marginTop: '2px' }}>Appréciation des Maîtres</div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: '16px', fontWeight: 800 }}>النتيجة</div>
+            <div style={{ fontSize: '16px', fontWeight: 800, marginTop: '4px' }}>{isAdmitted ? 'ناجح' : 'يعيد'}</div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: '13px', fontWeight: 700 }}>تأشير المدير</div>
+            <div style={{ fontSize: '12px', fontWeight: 700, textDecoration: 'underline', marginTop: '2px' }}>Visa du Directeur</div>
+            {stampUrl && (
+              <div style={{ marginTop: '4px' }}>
+                <img src={stampUrl} alt="Cachet" style={{ maxHeight: '45px', maxWidth: '100px', objectFit: 'contain' }} />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 6. Visa du Parent */}
+        <div style={{ textAlign: 'center', marginTop: '14px' }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, textDecoration: 'underline' }}>تأشير الولي</div>
+          <div style={{ fontSize: '12px', fontWeight: 700, textDecoration: 'underline', marginTop: '2px' }}>VISA DU PARENT</div>
+        </div>
+
+        {/* 7. Bottom Date Line */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: '28px', padding: '0 20px', fontWeight: 700, fontSize: '11.5px' }}>
+          <div>Fait a {cityFr}-le: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; {todayFr}</div>
+          <div dir="rtl">حرر في {cityAr} : &nbsp;&nbsp;&nbsp;&nbsp; {toArDigits(getHijriDate())}</div>
+        </div>
+      </div>
+    );
   };
 
   // ----------------------------------------------------
@@ -2677,6 +3178,9 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
   return (
     <div className="bulletins-container">
       {filteredStudents.map((st, idx) => {
+        if (template === 'rayat_exam' || (isRayatExamSchool(schoolInfo) && template !== 'dar_tawhid' && template !== 'taalim_quran')) {
+          return renderRayatExam(st);
+        }
         if (template === 'taalim_quran' || (isTaalimQuranSchool(schoolInfo) && template !== 'dar_tawhid')) {
           return renderTaalimQuran(st);
         }

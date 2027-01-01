@@ -7905,6 +7905,30 @@ function App() {
                     </div>
                   </div>
 
+                  {/* Template 1d: Rayat Al-Islam (Rayat2Exam) */}
+                  <div
+                    onClick={() => setSelectedBulletinTemplate('rayat_exam')}
+                    style={{
+                      cursor: 'pointer',
+                      borderRadius: '12px',
+                      padding: '16px',
+                      border: selectedBulletinTemplate === 'rayat_exam' ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
+                      backgroundColor: selectedBulletinTemplate === 'rayat_exam' ? 'rgba(99, 102, 241, 0.08)' : 'var(--surface-color)',
+                      boxShadow: selectedBulletinTemplate === 'rayat_exam' ? '0 4px 12px rgba(99, 102, 241, 0.15)' : 'none',
+                      transition: 'all 0.2s ease',
+                      position: 'relative'
+                    }}
+                  >
+                    {selectedBulletinTemplate === 'rayat_exam' && (
+                      <span style={{ position: 'absolute', top: '10px', right: '10px', fontSize: '1.1rem' }}>✅</span>
+                    )}
+                    <div style={{ fontSize: '1.8rem', marginBottom: '8px' }}>📖</div>
+                    <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '4px' }}>Rayat Al-Islam (مدرسة راية الإسلام)</div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: '1.3' }}>
+                      Double tableau côte à côte FR/AR (Trim 1 / Trim 2 / Moyenne Annuelle) avec chiffres latins et arabes et visas Maîtres/Directeur/Parent.
+                    </div>
+                  </div>
+
                   {/* Template 2: Franco-Arabe / Bilingue */}
                   <div
                     onClick={() => setSelectedBulletinTemplate('modern')}
