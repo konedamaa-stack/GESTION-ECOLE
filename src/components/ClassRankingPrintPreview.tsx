@@ -336,6 +336,9 @@ export const ClassRankingPrintPreview: React.FC<ClassRankingPrintPreviewProps> =
       'Éducation Civique': 'EDHC',
       'قواعد الإملاء': 'الإملاء',
       'حفظ القرآن': 'الحفظ',
+      'حفظ القرآن الكريم': 'الحفظ',
+      'ترتيل القرآن': 'الترتيل',
+      'السيرة النبوية': 'السيرة',
     };
     return map[subj] || subj;
   };

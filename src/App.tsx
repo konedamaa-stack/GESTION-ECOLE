@@ -3475,7 +3475,10 @@ function App() {
   };
 
 
-  const defaultSubjects = ["Mathématiques", "Français", "Anglais", "Histoire-Géographie", "Physique-Chimie", "SVT", "EPS", "Philosophie", "Informatique", "Espagnol", "Allemand", "Arts Plastiques", "Éducation Musicale"];
+  const defaultSubjects = [
+    "Mathématiques", "Français", "Anglais", "Histoire-Géographie", "Physique-Chimie", "SVT", "EPS", "Philosophie", "Informatique", "Espagnol", "Allemand", "Arts Plastiques", "Éducation Musicale",
+    "حفظ القرآن الكريم", "ترتيل القرآن", "الحديث", "الفقه", "التوحيد", "السيرة النبوية", "المطالعة", "المحادثة", "الخط", "الإملاء", "الرسم", "الرياضيات", "الفرنسية", "لغة أنكو", "السلوك"
+  ];
   const allSubjects = Array.from(new Set([
     ...defaultSubjects,
     ...customSubjects,

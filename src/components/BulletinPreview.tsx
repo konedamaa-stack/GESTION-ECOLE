@@ -1366,11 +1366,20 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
     const getFrRayatName = (subj: string) => {
       const raw = String(subj || '').normalize('NFC').trim();
       const k = normalizeSubjectKey(subj);
+      if (raw === 'حفظ القرآن الكريم' || raw === 'حفظ القرآن' || k.includes('memorisation')) return 'Mémorisation du Coran';
+      if (raw === 'ترتيل القرآن' || raw === 'التجويد' || k.includes('tajwid')) return 'Récitation / Tajwid';
       if (raw === 'القرآن' || raw === 'القران' || k.includes('coran') || raw.includes('قرآن')) return 'Le Coran';
       if (raw === 'الحديث' || k.includes('hadith')) return 'Le Hadith';
       if (raw === 'التوحيد' || k.includes('tawhid') || k.includes('unicite')) return "L'Unicité - Tawhid";
       if (raw === 'الفقه' || k.includes('fiqh') || k.includes('jurisprudence')) return 'La Jurisprudence - Fiqh';
-      if (raw === 'الحساب' || k === 'calcul' || k === 'le calcul') return 'Le Calcul';
+      if (raw === 'السيرة النبوية' || raw === 'السيرة' || k.includes('sirah')) return 'Biographie du Prophète';
+      if (raw === 'المطالعة' || raw === 'القراءة') return 'Lecture';
+      if (raw === 'المحادثة') return 'Expression Orale';
+      if (raw === 'الحساب' || raw === 'الرياضيات' || k === 'calcul' || k === 'le calcul') return raw === 'الرياضيات' ? 'Mathématiques' : 'Le Calcul';
+      if (raw === 'الفرنسية') return 'Français';
+      if (raw === 'الرسم') return 'Dessin';
+      if (raw.includes('أنكو') || raw.includes('انكو')) return "Langue N'ko";
+      if (raw === 'السلوك') return 'Conduite';
       if (raw.includes('معلم الأطفال') || raw.includes('معلم الاطفال') || k.includes('enseignant pour enfants')) return 'Enseignant pour enfants';
       if (raw.includes('معلم القراءة') || k.includes('enseignant de lecture')) return 'Enseignant de lecture';
       if (raw === 'الخط' || k.includes('calligraphie')) return 'La Calligraphie';
@@ -2200,7 +2209,10 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
       s.includes('قرآن') ||
       s.includes('حديث') ||
       s.includes('فقه') ||
-      s.includes('توحيد')
+      s.includes('توحيد') ||
+      s.includes('سيرة') ||
+      s.includes('ترتيل') ||
+      s.includes('حفظ')
     ) {
       return 'ARABE_ISLAMIQUE';
     }
@@ -2211,7 +2223,8 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
       s.includes('morale') ||
       s.includes('art') ||
       s.includes('musique') ||
-      s.includes('سلوك')
+      s.includes('سلوك') ||
+      s.includes('رسم')
     ) {
       return 'AUTRES';
     }
