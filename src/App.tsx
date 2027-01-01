@@ -10170,177 +10170,216 @@ function App() {
                     e.preventDefault();
                     const fileInput = document.getElementById('csv_upload') as HTMLInputElement;
                     if (!fileInput.files || fileInput.files.length === 0) {
-                      alert("Veuillez sélectionner un fichier CSV");
+                      alert("Veuillez sélectionner un fichier Excel (.xlsx) ou CSV");
                       return;
                     }
 
-                    const btn = e.nativeEvent.submitter as HTMLButtonElement;
+                    const btn = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
                     if (btn) { btn.disabled = true; btn.textContent = 'Importation...'; }
 
-                    const file = fileInput.files[0];
-                    const reader = new FileReader();
-                    reader.onload = async (event) => {
-                      try {
-                        const csvText = event.target?.result as string;
-                        if (!csvText) throw new Error("Fichier vide");
+                    try {
+                      const file = fileInput.files[0];
+                      const buffer = await file.arrayBuffer();
+                      const fileName = file.name.toLowerCase();
 
-                        const lines = csvText.split('\n');
-                        const headers = lines[0].toLowerCase().split(/,|;/).map(h => h.trim().replace(/["']/g, ''));
-
-                        const hasNom = headers.some(h => h === 'nom');
-                        const hasPrenoms = headers.some(h => h === 'prenoms' || h === 'prénoms' || h === 'prenom' || h === 'prénom');
-
-                        if (!hasNom || !hasPrenoms) {
-                          alert("Format CSV invalide. Veuillez fournir au minimum les colonnes 'Nom' et 'Prenoms'.");
-                          if (btn) { btn.disabled = false; btn.textContent = "Lancer l'importation"; }
-                          return;
-                        }
-
-                        const idxNom = headers.findIndex(h => h === 'nom');
-                        const idxPrenom = headers.findIndex(h => h === 'prenoms' || h === 'prénoms' || h === 'prenom' || h === 'prénom');
-                        const idxDate = headers.findIndex(h => h.includes('date') || h.includes('nasssance') || h.includes('naissance'));
-                        const idxMatricule = headers.findIndex(h => h.includes('matrcule') || h.includes('matricule'));
-                        const idxAffecte = headers.findIndex(h => h === 'affecte' || h === 'affecté' || h.includes('affect'));
-                        const idxGender = headers.findIndex(h => h === 'sexe' || h === 'genre' || h === 'gender');
-                        const idxStudentLocation = headers.findIndex(h => !h.includes('parent') && (h === 'lieu' || h === 'adresse' || h === 'location' || h.includes('résidence') || h.includes('residence')));
-                        const idxParentNom = headers.findIndex(h => h.includes('parent') && (h.includes('nom') || h.includes('last')));
-                        const idxParentPrenom = headers.findIndex(h => h.includes('parent') && (h.includes('prenom') || h.includes('first')));
-                        const idxParentPhone = headers.findIndex(h => h.includes('parent') && (h.includes('tel') || h.includes('phone') || h.includes('mobile')));
-                        const idxParentLocation = headers.findIndex(h => h.includes('parent') && (h.includes('lieu') || h.includes('address') || h.includes('adresse') || h.includes('location')));
-                        const parentMappings: Record<string, any> = {};
-
-                        const classId = (document.getElementById('import_class_id') as HTMLSelectElement).value;
-
-                        const studentsToInsert = [];
-                        for (let i = 1; i < lines.length; i++) {
-                          if (!lines[i].trim()) continue;
-                          const cols = lines[i].split(/,|;/).map(c => c.trim().replace(/["']/g, ''));
-                          const finalNom = idxNom !== -1 && cols[idxNom] ? cols[idxNom].trim().toUpperCase() : null;
-                          const finalPrenom = idxPrenom !== -1 && cols[idxPrenom] ? cols[idxPrenom].trim().toUpperCase() : null;
-
-                          if (!finalNom || !finalPrenom) continue;
-
-                          let parsedDate = '2000-01-01';
-                          if (idxDate !== -1 && cols[idxDate]) {
-                            let rawDate = cols[idxDate].trim();
-                            if (rawDate.includes('/')) {
-                              const parts = rawDate.split('/');
-                              if (parts.length === 3) {
-                                let year = parts[2];
-                                if (year.length === 2) year = parseInt(year) > 50 ? `19${year}` : `20${year}`;
-                                parsedDate = `${year}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-                              }
-                            } else if (rawDate.includes('-') && rawDate.split('-')[0].length <= 2) {
-                              const parts = rawDate.split('-');
-                              if (parts.length === 3) {
-                                let year = parts[2];
-                                if (year.length === 2) year = parseInt(year) > 50 ? `19${year}` : `20${year}`;
-                                parsedDate = `${year}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-                              }
-                            } else {
-                              parsedDate = rawDate;
+                      let rowsMatrix: string[][] = [];
+                      if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
+                        const workbook = XLSX.read(buffer, { type: 'array' });
+                        const firstSheetName = workbook.SheetNames[0];
+                        if (!firstSheetName) throw new Error("Classeur Excel vide");
+                        const worksheet = workbook.Sheets[firstSheetName];
+                        const rawRows = XLSX.utils.sheet_to_json<any[]>(worksheet, { header: 1, defval: '', raw: false });
+                        rowsMatrix = rawRows.map(r => (Array.isArray(r) ? r.map(c => String(c ?? '').trim()) : []));
+                      } else {
+                        let csvText = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+                        if (csvText.includes('\uFFFD')) {
+                          try {
+                            const win1256 = new TextDecoder('windows-1256', { fatal: false }).decode(buffer);
+                            if (/[\u0600-\u06FF]/.test(win1256)) {
+                              csvText = win1256;
                             }
-                          }
-
-                          const matricule = (idxMatricule !== -1 && cols[idxMatricule] && cols[idxMatricule].trim()) ? cols[idxMatricule].trim().toUpperCase() : generateStudentMatricule();
-                          const parentNom = (idxParentNom !== -1 && cols[idxParentNom]) ? cols[idxParentNom].trim().toUpperCase() : null;
-                          const parentPrenom = (idxParentPrenom !== -1 && cols[idxParentPrenom]) ? cols[idxParentPrenom].trim().toUpperCase() : null;
-                          const parentPhone = (idxParentPhone !== -1 && cols[idxParentPhone]) ? cols[idxParentPhone] : null;
-                          const parentLocation = (idxParentLocation !== -1 && cols[idxParentLocation]) ? cols[idxParentLocation] : null;
-
-                          if (parentNom && parentPrenom) {
-                            parentMappings[matricule] = {
-                              first_name: parentPrenom,
-                              last_name: parentNom,
-                              phone: parentPhone || null,
-                              location: parentLocation || null,
-                              school_id: currentSchoolId
-                            };
-                          }
-
-                          studentsToInsert.push({
-                            school_id: currentSchoolId,
-                            first_name: finalPrenom,
-                            last_name: finalNom,
-                            birth_date: parsedDate,
-                            matricule: matricule,
-                            class_id: classId || null,
-                            affecte: (idxAffecte !== -1 && cols[idxAffecte]) ? (cols[idxAffecte].toLowerCase().includes('oui') || cols[idxAffecte].toLowerCase().includes('affect') ? 'Affecté' : 'Non affecté') : 'Non affecté',
-                            gender: (idxGender !== -1 && cols[idxGender]) ? (cols[idxGender].toLowerCase().startsWith('f') || cols[idxGender].toLowerCase().includes('fem') || cols[idxGender].toLowerCase().includes('fille') ? 'Féminin' : 'Masculin') : 'Masculin',
-                            location: (idxStudentLocation !== -1 && cols[idxStudentLocation]) ? cols[idxStudentLocation] : null
-                          });
-                        }
-
-                        if (studentsToInsert.length === 0) {
-                          alert("Aucune donnée valide trouvée.");
-                          if (btn) { btn.disabled = false; btn.textContent = 'Lancer l\'importation'; }
-                          return;
-                        }
-
-                        // Import in chunks of 500 to handle files exceeding 1000 students cleanly
-                        const CHUNK_SIZE = 500;
-                        let totalInsertedCount = 0;
-
-                        for (let cIdx = 0; cIdx < studentsToInsert.length; cIdx += CHUNK_SIZE) {
-                          const chunk = studentsToInsert.slice(cIdx, cIdx + CHUNK_SIZE);
-                          const { data: insertedStudents, error } = await supabase
-                            .from('students')
-                            .upsert(chunk, { onConflict: 'matricule' })
-                            .select();
-                          if (error) throw error;
-
-                          if (insertedStudents && insertedStudents.length > 0) {
-                            totalInsertedCount += insertedStudents.length;
-                            const parentsToInsert: any[] = [];
-                            insertedStudents.forEach(st => {
-                              const pInfo = parentMappings[st.matricule];
-                              if (pInfo) {
-                                parentsToInsert.push(pInfo);
-                              }
-                            });
-
-                            if (parentsToInsert.length > 0) {
-                              const { data: insertedParents, error: parentError } = await supabase.from('parents').insert(parentsToInsert).select();
-                              if (!parentError && insertedParents && insertedParents.length > 0) {
-                                const junctionRows: any[] = [];
-                                for (let k = 0; k < insertedParents.length; k++) {
-                                  const pObj = insertedParents[k];
-                                  const matchingStudent = insertedStudents.find(st => {
-                                    const pInfo = parentMappings[st.matricule];
-                                    return pInfo && pInfo.first_name === pObj.first_name && pInfo.last_name === pObj.last_name && pInfo.phone === pObj.phone;
-                                  });
-
-                                  if (matchingStudent) {
-                                    junctionRows.push({
-                                      student_id: matchingStudent.id,
-                                      parent_id: pObj.id,
-                                      relation_type: 'Parent'
-                                    });
-                                  }
-                                }
-
-                                if (junctionRows.length > 0) {
-                                  await supabase.from('student_parents').insert(junctionRows);
-                                }
-                              }
-                            }
+                          } catch {
+                            // Ignore if browser doesn't support windows-1256
                           }
                         }
-
-                        alert(studentsToInsert.length + " élèves importés avec succès !");
-                        fetchStudents();
-                        closeModal();
-                      } catch (err: any) {
-                        alert("Erreur lors de l'importation: " + err.message);
-                        if (btn) { btn.disabled = false; btn.textContent = "Lancer l'importation"; }
+                        csvText = csvText.replace(/^\uFEFF/, '');
+                        if (!csvText.trim()) throw new Error("Fichier vide");
+                        const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+                        const sep = lines[0]?.includes(';') ? ';' : ',';
+                        rowsMatrix = lines.map(line =>
+                          line.split(sep).map(c => c.trim().replace(/^["']|["']$/g, ''))
+                        );
                       }
-                    };
-                    reader.readAsText(file);
+
+                      if (rowsMatrix.length < 2) {
+                        throw new Error("Le fichier ne contient aucune ligne d'élève.");
+                      }
+
+                      const headers = rowsMatrix[0].map(h => h.toLowerCase().trim().replace(/["']/g, ''));
+
+                      const hasNom = headers.some(h => h === 'nom');
+                      const hasPrenoms = headers.some(h => h === 'prenoms' || h === 'prénoms' || h === 'prenom' || h === 'prénom');
+
+                      if (!hasNom || !hasPrenoms) {
+                        alert("Format invalide. Veuillez fournir au minimum les colonnes 'Nom' et 'Prenoms'.");
+                        if (btn) { btn.disabled = false; btn.textContent = "Lancer l'importation"; }
+                        return;
+                      }
+
+                      const idxNom = headers.findIndex(h => h === 'nom');
+                      const idxPrenom = headers.findIndex(h => h === 'prenoms' || h === 'prénoms' || h === 'prenom' || h === 'prénom');
+                      const idxDate = headers.findIndex(h => h.includes('date') || h.includes('nasssance') || h.includes('naissance'));
+                      const idxMatricule = headers.findIndex(h => h.includes('matrcule') || h.includes('matricule'));
+                      const idxAffecte = headers.findIndex(h => h === 'affecte' || h === 'affecté' || h.includes('affect'));
+                      const idxGender = headers.findIndex(h => h === 'sexe' || h === 'genre' || h === 'gender');
+                      const idxStudentLocation = headers.findIndex(h => !h.includes('parent') && (h === 'lieu' || h === 'adresse' || h === 'location' || h.includes('résidence') || h.includes('residence')));
+                      const idxParentNom = headers.findIndex(h => h.includes('parent') && (h.includes('nom') || h.includes('last')));
+                      const idxParentPrenom = headers.findIndex(h => h.includes('parent') && (h.includes('prenom') || h.includes('first')));
+                      const idxParentPhone = headers.findIndex(h => h.includes('parent') && (h.includes('tel') || h.includes('phone') || h.includes('mobile')));
+                      const idxParentLocation = headers.findIndex(h => h.includes('parent') && (h.includes('lieu') || h.includes('address') || h.includes('adresse') || h.includes('location')));
+                      const parentMappings: Record<string, any> = {};
+
+                      const classId = (document.getElementById('import_class_id') as HTMLSelectElement).value;
+
+                      const studentsToInsert = [];
+                      let corruptedQuestionCount = 0;
+
+                      for (let i = 1; i < rowsMatrix.length; i++) {
+                        const cols = rowsMatrix[i];
+                        if (!cols || cols.every(c => !String(c || '').trim())) continue;
+                        const finalNom = idxNom !== -1 && cols[idxNom] ? cols[idxNom].trim().toUpperCase() : null;
+                        const finalPrenom = idxPrenom !== -1 && cols[idxPrenom] ? cols[idxPrenom].trim().toUpperCase() : null;
+
+                        if (!finalNom || !finalPrenom) continue;
+                        if (/\?\?/.test(finalNom) || /\?\?/.test(finalPrenom)) {
+                          corruptedQuestionCount++;
+                        }
+
+                        let parsedDate = '2000-01-01';
+                        if (idxDate !== -1 && cols[idxDate]) {
+                          const rawDate = cols[idxDate].trim();
+                          if (rawDate.includes('/')) {
+                            const parts = rawDate.split('/');
+                            if (parts.length === 3) {
+                              let year = parts[2];
+                              if (year.length === 2) year = parseInt(year) > 50 ? `19${year}` : `20${year}`;
+                              parsedDate = `${year}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                            }
+                          } else if (rawDate.includes('-') && rawDate.split('-')[0].length <= 2) {
+                            const parts = rawDate.split('-');
+                            if (parts.length === 3) {
+                              let year = parts[2];
+                              if (year.length === 2) year = parseInt(year) > 50 ? `19${year}` : `20${year}`;
+                              parsedDate = `${year}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                            }
+                          } else {
+                            parsedDate = rawDate;
+                          }
+                        }
+
+                        const matricule = (idxMatricule !== -1 && cols[idxMatricule] && cols[idxMatricule].trim()) ? cols[idxMatricule].trim().toUpperCase() : generateStudentMatricule();
+                        const parentNom = (idxParentNom !== -1 && cols[idxParentNom]) ? cols[idxParentNom].trim().toUpperCase() : null;
+                        const parentPrenom = (idxParentPrenom !== -1 && cols[idxParentPrenom]) ? cols[idxParentPrenom].trim().toUpperCase() : null;
+                        const parentPhone = (idxParentPhone !== -1 && cols[idxParentPhone]) ? cols[idxParentPhone] : null;
+                        const parentLocation = (idxParentLocation !== -1 && cols[idxParentLocation]) ? cols[idxParentLocation] : null;
+
+                        if (parentNom && parentPrenom) {
+                          parentMappings[matricule] = {
+                            first_name: parentPrenom,
+                            last_name: parentNom,
+                            phone: parentPhone || null,
+                            location: parentLocation || null,
+                            school_id: currentSchoolId
+                          };
+                        }
+
+                        studentsToInsert.push({
+                          school_id: currentSchoolId,
+                          first_name: finalPrenom,
+                          last_name: finalNom,
+                          birth_date: parsedDate,
+                          matricule: matricule,
+                          class_id: classId || null,
+                          affecte: (idxAffecte !== -1 && cols[idxAffecte]) ? (cols[idxAffecte].toLowerCase().includes('oui') || cols[idxAffecte].toLowerCase().includes('affect') ? 'Affecté' : 'Non affecté') : 'Non affecté',
+                          gender: (idxGender !== -1 && cols[idxGender]) ? (cols[idxGender].toLowerCase().startsWith('f') || cols[idxGender].toLowerCase().includes('fem') || cols[idxGender].toLowerCase().includes('fille') ? 'Féminin' : 'Masculin') : 'Masculin',
+                          location: (idxStudentLocation !== -1 && cols[idxStudentLocation]) ? cols[idxStudentLocation] : null
+                        });
+                      }
+
+                      if (corruptedQuestionCount > 0) {
+                        alert(
+                          `⚠️ Importation annulée : ${corruptedQuestionCount} ligne(s) contiennent "???" à la place des noms arabes.\n\n` +
+                          `Cela arrive lorsque Microsoft Excel enregistre des noms arabes au format "CSV" classique.\n` +
+                          `👉 Veuillez enregistrer votre fichier au format Excel (.xlsx) ou "CSV UTF-8 (.csv)", puis réessayez !`
+                        );
+                        if (btn) { btn.disabled = false; btn.textContent = "Lancer l'importation"; }
+                        return;
+                      }
+
+                      if (studentsToInsert.length === 0) {
+                        alert("Aucune donnée valide trouvée.");
+                        if (btn) { btn.disabled = false; btn.textContent = "Lancer l'importation"; }
+                        return;
+                      }
+
+                      const CHUNK_SIZE = 500;
+                      for (let cIdx = 0; cIdx < studentsToInsert.length; cIdx += CHUNK_SIZE) {
+                        const chunk = studentsToInsert.slice(cIdx, cIdx + CHUNK_SIZE);
+                        const { data: insertedStudents, error } = await supabase
+                          .from('students')
+                          .upsert(chunk, { onConflict: 'matricule' })
+                          .select();
+                        if (error) throw error;
+
+                        if (insertedStudents && insertedStudents.length > 0) {
+                          const parentsToInsert: any[] = [];
+                          insertedStudents.forEach(st => {
+                            const pInfo = parentMappings[st.matricule];
+                            if (pInfo) {
+                              parentsToInsert.push(pInfo);
+                            }
+                          });
+
+                          if (parentsToInsert.length > 0) {
+                            const { data: insertedParents, error: parentError } = await supabase.from('parents').insert(parentsToInsert).select();
+                            if (!parentError && insertedParents && insertedParents.length > 0) {
+                              const junctionRows: any[] = [];
+                              for (let k = 0; k < insertedParents.length; k++) {
+                                const pObj = insertedParents[k];
+                                const matchingStudent = insertedStudents.find(st => {
+                                  const pInfo = parentMappings[st.matricule];
+                                  return pInfo && pInfo.first_name === pObj.first_name && pInfo.last_name === pObj.last_name && pInfo.phone === pObj.phone;
+                                });
+
+                                if (matchingStudent) {
+                                  junctionRows.push({
+                                    student_id: matchingStudent.id,
+                                    parent_id: pObj.id,
+                                    relation_type: 'Parent'
+                                  });
+                                }
+                              }
+
+                              if (junctionRows.length > 0) {
+                                await supabase.from('student_parents').insert(junctionRows);
+                              }
+                            }
+                          }
+                        }
+                      }
+
+                      alert(studentsToInsert.length + " élèves importés avec succès !");
+                      fetchStudents();
+                      closeModal();
+                    } catch (err: any) {
+                      alert("Erreur lors de l'importation: " + err.message);
+                      if (btn) { btn.disabled = false; btn.textContent = "Lancer l'importation"; }
+                    }
                   }}>
                     <div className="form-group" style={{ marginBottom: '24px' }}>
                       <div style={{ background: 'var(--surface-color-hover)', padding: '16px', borderRadius: '8px', marginBottom: '16px' }}>
-                        <h4 style={{ marginBottom: '8px', fontWeight: 'bold' }}>Format attendu (Fichier CSV)</h4>
-                        <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Créez un fichier Excel (.csv) avec les colonnes suivantes dans cet ordre :</p>
+                        <h4 style={{ marginBottom: '8px', fontWeight: 'bold' }}>Format attendu (Excel .xlsx recommandé pour l'arabe, ou CSV UTF-8)</h4>
+                        <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Créez un fichier <strong>Excel (.xlsx)</strong> (recommandé pour éviter les « ??? » sur les noms arabes) avec les colonnes suivantes :</p>
                         <ul style={{ fontSize: '0.9rem', marginTop: '8px', paddingLeft: '24px', color: 'var(--text-secondary)' }}>
                           <li><strong>Nom</strong></li>
                           <li><strong>Prenoms</strong></li>
@@ -10354,16 +10393,30 @@ function App() {
                           <li><strong>Telephone Parent</strong> (Optionnel)</li>
                           <li><strong>Lieu Parent</strong> (Optionnel)</li>
                         </ul>
-                        <button type="button" className="btn btn-outline" style={{ marginTop: '12px' }} onClick={() => {
-                          const csvContent = "data:text/csv;charset=utf-8,Nom,Prenoms,Date de Nasssance,Matrcule,Affecté,Sexe,Lieu,Nom Parent,Prenoms Parent,Telephone Parent,Lieu Parent\\nDupont,Jean,2010-05-14,MAT-101,Non,Masculin,Abidjan,Dupont,Pierre,0102030405,Abidjan\\nMartin,Sophie,2011-08-22,MAT-102,Oui,Féminin,Divo,Martin,Julie,0506070809,Divo\\n";
-                          const encodedUri = encodeURI(csvContent);
-                          const link = document.createElement("a");
-                          link.setAttribute("href", encodedUri);
-                          link.setAttribute("download", "modele_import_eleves.csv");
-                          document.body.appendChild(link);
-                          link.click();
-                          document.body.removeChild(link);
-                        }}><Icons.Download /> Télécharger un modèle CSV</button>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
+                          <button type="button" className="btn btn-outline" onClick={() => {
+                            const sampleRows = [
+                              { Nom: 'KONE', Prenoms: 'محمد', 'Date de Nasssance': '2010-05-14', Matrcule: 'MAT-101', 'Affecté': 'Non', Sexe: 'Masculin', Lieu: 'Divo', 'Nom Parent': 'KONE', 'Prenoms Parent': 'أداما', 'Telephone Parent': '0102030405', 'Lieu Parent': 'Divo' },
+                              { Nom: 'DIALLO', Prenoms: 'فاطمة', 'Date de Nasssance': '2011-08-22', Matrcule: 'MAT-102', 'Affecté': 'Non', Sexe: 'Féminin', Lieu: 'Divo', 'Nom Parent': 'DIALLO', 'Prenoms Parent': 'إبراهيم', 'Telephone Parent': '0506070809', 'Lieu Parent': 'Divo' }
+                            ];
+                            const ws = XLSX.utils.json_to_sheet(sampleRows);
+                            const wb = XLSX.utils.book_new();
+                            XLSX.utils.book_append_sheet(wb, ws, 'Élèves');
+                            XLSX.writeFile(wb, 'modele_import_eleves.xlsx');
+                          }}><Icons.Download /> Télécharger un modèle Excel (.xlsx)</button>
+                          <button type="button" className="btn btn-outline" onClick={() => {
+                            const csvBody = "Nom;Prenoms;Date de Nasssance;Matrcule;Affecté;Sexe;Lieu;Nom Parent;Prenoms Parent;Telephone Parent;Lieu Parent\nDupont;Jean;2010-05-14;MAT-101;Non;Masculin;Abidjan;Dupont;Pierre;0102030405;Abidjan\nMartin;Sophie;2011-08-22;MAT-102;Oui;Féminin;Divo;Martin;Julie;0506070809;Divo\n";
+                            const blob = new Blob(['\uFEFF' + csvBody], { type: 'text/csv;charset=utf-8;' });
+                            const url = URL.createObjectURL(blob);
+                            const link = document.createElement("a");
+                            link.setAttribute("href", url);
+                            link.setAttribute("download", "modele_import_eleves.csv");
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                            URL.revokeObjectURL(url);
+                          }}><Icons.Download /> Modèle CSV UTF-8</button>
+                        </div>
                       </div>
                     </div>
                     <div className="form-group">
@@ -10376,8 +10429,8 @@ function App() {
                       </select>
                     </div>
                     <div className="form-group" style={{ marginTop: '16px' }}>
-                      <label>Fichier CSV</label>
-                      <input type="file" id="csv_upload" accept=".csv" className="form-input" style={{ padding: '8px' }} />
+                      <label>Fichier Excel (.xlsx / .xls) ou CSV UTF-8</label>
+                      <input type="file" id="csv_upload" accept=".xlsx,.xls,.csv" className="form-input" style={{ padding: '8px' }} />
                     </div>
                     <div style={{ marginTop: '32px', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
                       <button type="button" className="btn btn-outline" onClick={closeModal}>{t('admin.modals.cancel', 'Annuler')}</button>
