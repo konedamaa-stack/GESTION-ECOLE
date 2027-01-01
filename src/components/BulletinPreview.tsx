@@ -1368,17 +1368,36 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
       const k = normalizeSubjectKey(subj);
       if (raw === 'حفظ القرآن الكريم' || raw === 'حفظ القرآن' || k.includes('memorisation')) return 'Mémorisation du Coran';
       if (raw === 'ترتيل القرآن' || raw === 'التجويد' || k.includes('tajwid')) return 'Récitation / Tajwid';
+      if (raw === 'تفسير القرآن' || raw === 'التفسير' || k.includes('exegese')) return 'Exégèse du Coran';
+      if (raw === 'أصول التفسير') return "Principes d'Exégèse";
       if (raw === 'القرآن' || raw === 'القران' || k.includes('coran') || raw.includes('قرآن')) return 'Le Coran';
+      if (raw === 'مصطلح الحديث') return 'Terminologie du Hadith';
       if (raw === 'الحديث' || k.includes('hadith')) return 'Le Hadith';
       if (raw === 'التوحيد' || k.includes('tawhid') || k.includes('unicite')) return "L'Unicité - Tawhid";
+      if (raw === 'أصول الفقه') return 'Fondements du Fiqh';
       if (raw === 'الفقه' || k.includes('fiqh') || k.includes('jurisprudence')) return 'La Jurisprudence - Fiqh';
+      if (raw === 'الفرائض') return 'Successions (Faraïd)';
+      if (raw === 'الأديان الفرق' || raw === 'الأديان والفرق') return 'Religions et Sectes';
       if (raw === 'السيرة النبوية' || raw === 'السيرة' || k.includes('sirah')) return 'Biographie du Prophète';
+      if (raw === 'النحو') return 'Grammaire Arabe';
+      if (raw === 'الصرف') return 'Morphologie (Sarf)';
+      if (raw === 'البلاغة') return 'Rhétorique (Balagha)';
+      if (raw === 'النصوص والأدب') return 'Textes et Littérature';
+      if (raw === 'الإنشاء والمطالعة') return 'Rédaction et Lecture';
       if (raw === 'المطالعة' || raw === 'القراءة') return 'Lecture';
       if (raw === 'المحادثة') return 'Expression Orale';
+      if (raw === 'طرق التدريس') return 'Pédagogie / Didactique';
+      if (raw === 'الخطابة') return 'Art Oratoire';
+      if (raw === 'التاريخ' || k === 'histoire') return 'Histoire';
+      if (raw === 'التربية') return 'Éducation';
+      if (raw === 'العلوم' || k === 'sciences') return 'Sciences';
+      if (raw === 'الجغرافية' || k === 'geographie') return 'Géographie';
       if (raw === 'الحساب' || raw === 'الرياضيات' || k === 'calcul' || k === 'le calcul') return raw === 'الرياضيات' ? 'Mathématiques' : 'Le Calcul';
       if (raw === 'الفرنسية') return 'Français';
+      if (raw === 'الإنجليزية' || k === 'anglais') return 'Anglais';
       if (raw === 'الرسم') return 'Dessin';
       if (raw.includes('أنكو') || raw.includes('انكو')) return "Langue N'ko";
+      if (raw === 'التكوين') return 'Formation';
       if (raw === 'السلوك') return 'Conduite';
       if (raw.includes('معلم الأطفال') || raw.includes('معلم الاطفال') || k.includes('enseignant pour enfants')) return 'Enseignant pour enfants';
       if (raw.includes('معلم القراءة') || k.includes('enseignant de lecture')) return 'Enseignant de lecture';
@@ -2212,7 +2231,14 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
       s.includes('توحيد') ||
       s.includes('سيرة') ||
       s.includes('ترتيل') ||
-      s.includes('حفظ')
+      s.includes('حفظ') ||
+      s.includes('تفسير') ||
+      s.includes('فرائض') ||
+      s.includes('نحو') ||
+      s.includes('صرف') ||
+      s.includes('بلاغة') ||
+      s.includes('أديان') ||
+      s.includes('نصوص')
     ) {
       return 'ARABE_ISLAMIQUE';
     }
@@ -2224,7 +2250,8 @@ export const BulletinPreview: React.FC<BulletinPreviewProps> = ({
       s.includes('art') ||
       s.includes('musique') ||
       s.includes('سلوك') ||
-      s.includes('رسم')
+      s.includes('رسم') ||
+      s.includes('تكوين')
     ) {
       return 'AUTRES';
     }
